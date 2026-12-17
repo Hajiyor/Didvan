@@ -344,19 +344,15 @@ export function InboundsPage() {
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
               <Network className="h-8 w-8 text-[#6E6E6E]" />
-              <p className="text-sm font-medium text-[#FDFDFD]">No Inbounds Configured</p>
-              <p className="text-xs text-[#6E6E6E]">
-                Create your first Zurvan Build 82 inbound with TLS, REALITY, or VLESS Encryption.
-              </p>
+              <p className="text-sm font-medium text-[#FDFDFD]">{t("No Inbounds Configured")}</p>
+              <p className="text-xs text-[#6E6E6E]">{t("Create your first Zurvan Build 82 inbound with TLS, REALITY, or VLESS Encryption.")}</p>
               <Button
                 onClick={() => {
                   setEditingInbound(null);
                   setModalOpen(true);
                 }}
               >
-                <Plus className="h-4 w-4" />
-                Add Inbound
-              </Button>
+                <Plus className="h-4 w-4" />{t("Add Inbound")}</Button>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -417,7 +413,7 @@ export function InboundsPage() {
                                 {formatLabel(sec)}
                               </Badge>
                             )}
-                            {hasVlessEnc && <Badge tone="blue">Encrypted</Badge>}
+                            {hasVlessEnc && <Badge tone="blue">{t("Encrypted")}</Badge>}
                           </div>
                         </td>
                         <td className="px-4 py-3 font-mono text-[11px] text-[#FDFDFD]/80">
@@ -428,7 +424,7 @@ export function InboundsPage() {
                           <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
-                              title="Edit Inbound"
+                              title={t("Edit Inbound")}
                               onClick={() => {
                                 setEditingInbound(ib);
                                 setModalOpen(true);
@@ -439,7 +435,7 @@ export function InboundsPage() {
                             </button>
                             <button
                               type="button"
-                              title="Clone Inbound"
+                              title={t("Clone Inbound")}
                               onClick={() => void handleClone(ib)}
                               className="rounded-md bg-transparent p-1.5 text-[#6E6E6E] transition-colors hover:text-[#FDFDFD]"
                             >
@@ -447,7 +443,7 @@ export function InboundsPage() {
                             </button>
                             <button
                               type="button"
-                              title="Delete Inbound"
+                              title={t("Delete Inbound")}
                               onClick={() => void handleDelete(ib)}
                               className="rounded-md bg-transparent p-1.5 text-[#F08700] transition-colors hover:text-[#FDFDFD]"
                             >

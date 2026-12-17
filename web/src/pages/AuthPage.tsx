@@ -325,7 +325,7 @@ export function AuthPage({
                 <PasswordStrengthInput
                   value={password}
                   onChange={setPassword}
-                  placeholder="Enter password"
+                  placeholder={t("Enter password")}
                   showStrength={!initialized}
                 />
               </motion.div>
@@ -347,7 +347,7 @@ export function AuthPage({
                         autoFocus
                         value={totpCode}
                         onChange={(e) => setTotpCode(e.target.value)}
-                        placeholder="123456 or XXXX-XXXX"
+                        placeholder={t("123456 or XXXX-XXXX")}
                         className="h-11 font-mono text-sm tracking-widest"
                       />
                     </div>
@@ -425,9 +425,7 @@ export function AuthPage({
                       }
                     }}
                   >
-                    <Fingerprint className="h-4 w-4" strokeWidth={1.75} />
-                    Sign In With Passkey
-                  </Button>
+                    <Fingerprint className="h-4 w-4" strokeWidth={1.75} />{t("Sign In With Passkey")}</Button>
                 </motion.div>
               )}
             </form>

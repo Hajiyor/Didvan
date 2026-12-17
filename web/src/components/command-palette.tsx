@@ -76,9 +76,7 @@ export function CommandPalette({
                 />
               </div>
               <Command.List className="max-h-80 overflow-y-auto p-2 text-sm">
-                <Command.Empty className="py-6 text-center text-xs text-[#6E6E6E]">
-                  No matching command.
-                </Command.Empty>
+                <Command.Empty className="py-6 text-center text-xs text-[#6E6E6E]">{t("No matching command.")}</Command.Empty>
 
                 <Command.Group heading="Navigation" className="text-[11px] font-medium text-[#6E6E6E] px-2 py-1">
                   <Command.Item
@@ -120,9 +118,7 @@ export function CommandPalette({
                     onSelect={() => pick(() => onNavigate("/api-docs"))}
                     className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[#FDFDFD] aria-selected:bg-[#007BB5]/20 aria-selected:text-[#FDFDFD] cursor-pointer"
                   >
-                    <BookOpen className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-                    API Docs
-                  </Command.Item>
+                    <BookOpen className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("API Docs")}</Command.Item>
                 </Command.Group>
 
                 <Command.Group heading="Zurvan Core" className="text-[11px] font-medium text-[#6E6E6E] px-2 py-1 mt-1">
@@ -130,16 +126,12 @@ export function CommandPalette({
                     onSelect={() => pick(onRunKeygen)}
                     className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[#FDFDFD] aria-selected:bg-[#007BB5]/20 cursor-pointer"
                   >
-                    <KeyRound className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-                    Run zurvan keygen
-                  </Command.Item>
+                    <KeyRound className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Run zurvan keygen")}</Command.Item>
                   <Command.Item
                     onSelect={() => pick(onRestartCore)}
                     className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[#FDFDFD] aria-selected:bg-[#F08700]/20 cursor-pointer"
                   >
-                    <RefreshCw className="h-4 w-4 text-[#F08700]" strokeWidth={1.75} />
-                    Restart Zurvan Core
-                  </Command.Item>
+                    <RefreshCw className="h-4 w-4 text-[#F08700]" strokeWidth={1.75} />{t("Restart Zurvan Core")}</Command.Item>
                 </Command.Group>
 
                 <Command.Group heading="Language" className="text-[11px] font-medium text-[#6E6E6E] px-2 py-1 mt-1">

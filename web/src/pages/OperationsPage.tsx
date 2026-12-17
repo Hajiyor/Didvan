@@ -150,10 +150,10 @@ export function OperationsPage() {
       <motion.div variants={STAGGER_ITEM} className="inline-flex rounded-lg border border-[#6E6E6E]/30 bg-[#161616] p-1">
         {(
           [
-            { key: "presets", label: "Plan Presets", icon: Layers },
-            { key: "resellers", label: "Reseller Quotas", icon: Users },
-            { key: "notifications", label: "Notifications", icon: Bell },
-            { key: "firewall", label: "Firewall & Route Trace", icon: Flame },
+            { key: "presets", label: t("Plan Presets"), icon: Layers },
+            { key: "resellers", label: t("Reseller Quotas"), icon: Users },
+            { key: "notifications", label: t("Notifications"), icon: Bell },
+            { key: "firewall", label: t("Firewall & Route Trace"), icon: Flame },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -197,20 +197,18 @@ export function OperationsPage() {
             className="grid grid-cols-1 lg:grid-cols-12 gap-4"
           >
             <Card className="lg:col-span-5 p-5 space-y-3">
-              <div className="text-sm font-medium">Create Plan Preset</div>
+              <div className="text-sm font-medium">{t("Create Plan Preset")}</div>
               <form onSubmit={handleCreatePreset} className="space-y-3">
                 <Input required value={presetName} onChange={(e) => setPresetName(e.target.value)} />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <Input value={presetGb} onChange={(e) => setPresetGb(e.target.value)} placeholder="GB" className="font-mono" />
-                  <Input value={presetDays} onChange={(e) => setPresetDays(e.target.value)} placeholder="Days" className="font-mono" />
+                  <Input value={presetDays} onChange={(e) => setPresetDays(e.target.value)} placeholder={t("Days")} className="font-mono" />
                 </div>
-                <Button type="submit" size="sm">
-                  Save Preset
-                </Button>
+                <Button type="submit" size="sm">{t("Save Preset")}</Button>
               </form>
             </Card>
             <Card className="lg:col-span-7 p-5 space-y-2.5">
-              <div className="text-sm font-medium">Reusable Plan Presets</div>
+              <div className="text-sm font-medium">{t("Reusable Plan Presets")}</div>
               {(presets ?? []).map((p) => (
                 <div
                   key={p.id}
@@ -248,7 +246,7 @@ export function OperationsPage() {
             className="grid grid-cols-1 lg:grid-cols-12 gap-4"
           >
             <Card className="lg:col-span-5 p-5 space-y-3">
-              <div className="text-sm font-medium">Assign Reseller Quota</div>
+              <div className="text-sm font-medium">{t("Assign Reseller Quota")}</div>
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -281,42 +279,38 @@ export function OperationsPage() {
                     ""
                   }
                   onValueChange={setSelectedResellerId}
-                  placeholder="Select Reseller Account"
+                  placeholder={t("Select Reseller Account")}
                   options={(admins ?? [])
                     .filter((a) => a.role === "reseller")
                     .map((a) => ({ value: a.id, label: a.username }))}
                 />
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                   <Input
                     value={quotaMaxUsers}
                     onChange={(e) => setQuotaMaxUsers(e.target.value)}
-                    placeholder="Max Users"
+                    placeholder={t("Max Users")}
                     className="font-mono text-xs"
                   />
                   <Input
                     value={quotaMaxTrafficGb}
                     onChange={(e) => setQuotaMaxTrafficGb(e.target.value)}
-                    placeholder="Max GB"
+                    placeholder={t("Max GB")}
                     className="font-mono text-xs"
                   />
                   <Input
                     value={quotaCredit}
                     onChange={(e) => setQuotaCredit(e.target.value)}
-                    placeholder="Credit"
+                    placeholder={t("Credit")}
                     className="font-mono text-xs"
                   />
                 </div>
-                <Button type="submit" size="sm">
-                  Save Reseller Quota
-                </Button>
+                <Button type="submit" size="sm">{t("Save Reseller Quota")}</Button>
               </form>
             </Card>
             <Card className="lg:col-span-7 p-5 space-y-2.5">
-              <div className="text-sm font-medium">Active Reseller Quotas</div>
+              <div className="text-sm font-medium">{t("Active Reseller Quotas")}</div>
               {(resellerQuotas ?? []).length === 0 ? (
-                <div className="text-xs text-[#6E6E6E]">
-                  No reseller quotas configured yet.
-                </div>
+                <div className="text-xs text-[#6E6E6E]">{t("No reseller quotas configured yet.")}</div>
               ) : (
                 (resellerQuotas ?? []).map((q) => {
                   const adm = (admins ?? []).find((a) => a.id === q.admin_id);
@@ -334,7 +328,7 @@ export function OperationsPage() {
                           {q.credit_balance}
                         </div>
                       </div>
-                      <Badge tone="blue">Reseller</Badge>
+                      <Badge tone="blue">{t("Reseller")}</Badge>
                     </div>
                   );
                 })
@@ -353,7 +347,7 @@ export function OperationsPage() {
             className="grid grid-cols-1 lg:grid-cols-12 gap-4"
           >
             <Card className="lg:col-span-5 p-5 space-y-3">
-              <div className="text-sm font-medium">Add Notification Channel</div>
+              <div className="text-sm font-medium">{t("Add Notification Channel")}</div>
               <form onSubmit={handleCreateChannel} className="space-y-3">
                 <Input required value={chName} onChange={(e) => setChName(e.target.value)} />
                 <AppSelect
@@ -364,11 +358,11 @@ export function OperationsPage() {
                     setChSecondary("");
                   }}
                   options={[
-                    { value: "discord", label: "Discord Webhook" },
-                    { value: "telegram", label: "Telegram Bot" },
-                    { value: "slack", label: "Slack Webhook" },
-                    { value: "smtp", label: "Email Relay" },
-                    { value: "webhook", label: "Generic JSON Webhook" },
+                    { value: "discord", label: t("Discord Webhook") },
+                    { value: "telegram", label: t("Telegram Bot") },
+                    { value: "slack", label: t("Slack Webhook") },
+                    { value: "smtp", label: t("Email Relay") },
+                    { value: "webhook", label: t("Generic JSON Webhook") },
                   ]}
                 />
                 <Input
@@ -395,14 +389,12 @@ export function OperationsPage() {
                     className="font-mono text-xs"
                   />
                 )}
-                <Button type="submit" size="sm">
-                  Save Channel
-                </Button>
+                <Button type="submit" size="sm">{t("Save Channel")}</Button>
               </form>
             </Card>
 
             <Card className="lg:col-span-7 p-5 space-y-2.5">
-              <div className="text-sm font-medium">Configured Alert Channels</div>
+              <div className="text-sm font-medium">{t("Configured Alert Channels")}</div>
               {(channels ?? []).map((c) => (
                 <div
                   key={c.id}
@@ -425,8 +417,7 @@ export function OperationsPage() {
                         }
                       }}
                     >
-                      <Send className="h-3 w-3" /> Test
-                    </Button>
+                      <Send className="h-3 w-3" />{t("Test")}</Button>
                     <Button
                       size="icon"
                       variant="ghost"
@@ -455,15 +446,11 @@ export function OperationsPage() {
           >
             <Card className="lg:col-span-5 p-5 space-y-4">
               <div className="flex items-center gap-2 text-sm font-medium">
-                <ShieldBan className="h-4 w-4 text-[#F08700]" strokeWidth={1.75} />
-                IP Auto-Ban Blocklist
-              </div>
+                <ShieldBan className="h-4 w-4 text-[#F08700]" strokeWidth={1.75} />{t("IP Auto-Ban Blocklist")}</div>
               <form onSubmit={handleCreateBan} className="space-y-2.5">
                 <Input required value={banIp} onChange={(e) => setBanIp(e.target.value)} placeholder="203.0.113.42" className="font-mono" />
                 <Input value={banReason} onChange={(e) => setBanReason(e.target.value)} />
-                <Button type="submit" size="sm" variant="danger">
-                  Ban IP (24h)
-                </Button>
+                <Button type="submit" size="sm" variant="danger">{t("Ban IP (24h)")}</Button>
               </form>
               <div className="space-y-2 pt-2 border-t border-[#6E6E6E]/25">
                 {(bans ?? []).map((b) => (
@@ -494,20 +481,18 @@ export function OperationsPage() {
             <div className="lg:col-span-7 space-y-4">
               <Card className="p-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-medium">
-                  <Waypoints className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-                  Route Simulator
-                </div>
+                  <Waypoints className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Route Simulator")}</div>
                 <form onSubmit={handleTrace} className="flex flex-wrap gap-2">
                   <Input
                     value={traceDomain}
                     onChange={(e) => setTraceDomain(e.target.value)}
-                    placeholder="Domain (e.g. api.openai.com)"
+                    placeholder={t("Domain (e.g. api.openai.com)")}
                     className="font-mono text-xs flex-1 min-w-[180px]"
                   />
                   <Input
                     value={traceIp}
                     onChange={(e) => setTraceIp(e.target.value)}
-                    placeholder="IP (optional)"
+                    placeholder={t("IP (optional)")}
                     className="font-mono text-xs w-40"
                   />
                   <Button type="submit" size="sm">
@@ -517,7 +502,7 @@ export function OperationsPage() {
                 {traceOut && (
                   <div className="rounded-lg border border-[#007BB5]/45 bg-[#161616] p-3 text-xs space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[#6E6E6E]">Selected outbound:</span>
+                      <span className="text-[#6E6E6E]">{t("Selected outbound:")}</span>
                       <Badge tone="blue" className="font-mono">
                         {traceOut.outbound_tag}
                       </Badge>
@@ -529,7 +514,7 @@ export function OperationsPage() {
 
               <Card className="p-5 space-y-2.5">
                 <div className="flex items-center justify-between text-sm font-medium">
-                  <span>Generated `nftables` Policy Preview</span>
+                  <span>{t("Generated `nftables` Policy Preview")}</span>
                   <Badge tone="grey" className="font-mono">
                     {nftPreview?.port_count ?? 0} inbound ports
                   </Badge>

@@ -565,7 +565,7 @@ export function UsersPage() {
                               toast.success(`Client '${u.username}' deleted`);
                               void refetch();
                             }}
-                            title="Delete client"
+                            title={t("Delete client")}
                           >
                             <Trash2 className="h-3.5 w-3.5 text-[#F08700]" />
                           </Button>
@@ -646,28 +646,28 @@ export function UsersPage() {
                   className="flex flex-1 flex-col space-y-4 overflow-y-auto"
                 >
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[#6E6E6E]">Status</label>
+                    <label className="text-xs font-medium text-[#6E6E6E]">{t("Status")}</label>
                     <AppSelect
                       value={editStatus}
                       onValueChange={setEditStatus}
                       options={[
-                        { value: "active", label: "Active" },
-                        { value: "disabled", label: "Disabled" },
-                        { value: "on_hold", label: "On Hold" },
-                        { value: "limited", label: "Limited" },
-                        { value: "expired", label: "Expired" },
+                        { value: "active", label: t("Active") },
+                        { value: "disabled", label: t("Disabled") },
+                        { value: "on_hold", label: t("On Hold") },
+                        { value: "limited", label: t("Limited") },
+                        { value: "expired", label: t("Expired") },
                       ]}
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[#6E6E6E]">Email</label>
+                    <label className="text-xs font-medium text-[#6E6E6E]">{t("Email")}</label>
                     <Input
                       value={editEmail}
                       onChange={(e) => setEditEmail(e.target.value)}
                       placeholder="client@example.com"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <label className="text-xs font-medium text-[#6E6E6E]">Traffic Limit (GB)</label>
                       <Input
@@ -678,19 +678,19 @@ export function UsersPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-[#6E6E6E]">Extend Expiry (Days)</label>
+                      <label className="text-xs font-medium text-[#6E6E6E]">{t("Extend Expiry (Days)")}</label>
                       <Input
                         type="number"
                         value={editExpireDays}
                         onChange={(e) => setEditExpireDays(e.target.value)}
-                        placeholder="Keep current"
+                        placeholder={t("Keep current")}
                         className="font-mono"
                       />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-[#6E6E6E]">IP Limit</label>
+                      <label className="text-xs font-medium text-[#6E6E6E]">{t("IP Limit")}</label>
                       <Input
                         type="number"
                         value={editIpLimit}
@@ -704,10 +704,10 @@ export function UsersPage() {
                         value={editResetStrategy}
                         onValueChange={setEditResetStrategy}
                         options={[
-                          { value: "none", label: "Never" },
-                          { value: "daily", label: "Daily" },
-                          { value: "weekly", label: "Weekly" },
-                          { value: "monthly", label: "Monthly" },
+                          { value: "none", label: t("Never") },
+                          { value: "daily", label: t("Daily") },
+                          { value: "weekly", label: t("Weekly") },
+                          { value: "monthly", label: t("Monthly") },
                         ]}
                       />
                     </div>
@@ -760,9 +760,7 @@ export function UsersPage() {
                     <Switch checked={editRotateToken} onCheckedChange={setEditRotateToken} />
                   </div>
                   <div className="mt-auto flex items-center justify-end gap-2 border-t border-[#6E6E6E]/25 pt-4">
-                    <Button type="button" variant="secondary" onClick={() => setEditUser(null)}>
-                      Cancel
-                    </Button>
+                    <Button type="button" variant="secondary" onClick={() => setEditUser(null)}>{t("Cancel")}</Button>
                     <Button type="submit" disabled={editSaving}>
                       {editSaving ? t("users.saving") : t("users.saveSync")}
                     </Button>
@@ -796,10 +794,8 @@ export function UsersPage() {
               >
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-base font-semibold">Create a Client</h2>
-                  <p className="text-xs text-[#6E6E6E]">
-                    Configure client credentials, data cap, expiry date, and assigned inbounds
-                  </p>
+                  <h2 className="text-base font-semibold">{t("Create a Client")}</h2>
+                  <p className="text-xs text-[#6E6E6E]">{t("Configure client credentials, data cap, expiry date, and assigned inbounds")}</p>
                 </div>
                 <Button size="icon" variant="ghost" onClick={() => setCreateOpen(false)}>
                   <X className="h-4 w-4" />
@@ -808,7 +804,7 @@ export function UsersPage() {
 
               {(presets ?? []).length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="text-xs text-[#6E6E6E]">Quick Plan Presets</div>
+                  <div className="text-xs text-[#6E6E6E]">{t("Quick Plan Presets")}</div>
                   <div className="flex flex-wrap gap-1.5">
                     {(presets ?? []).map((p) => (
                       <Button
@@ -834,7 +830,7 @@ export function UsersPage() {
               <form onSubmit={handleCreate} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[#FDFDFD]/80">Client ID / Name</label>
+                    <label className="text-xs font-medium text-[#FDFDFD]/80">{t("Client ID / Name")}</label>
                     <Input
                       required
                       autoFocus
@@ -844,7 +840,7 @@ export function UsersPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[#FDFDFD]/80">Email / Note (optional)</label>
+                    <label className="text-xs font-medium text-[#FDFDFD]/80">{t("Email / Note (optional)")}</label>
                     <Input
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -855,7 +851,7 @@ export function UsersPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[#FDFDFD]/80">GB Limit (0 = ∞)</label>
+                    <label className="text-xs font-medium text-[#FDFDFD]/80">{t("GB Limit (0 = ∞)")}</label>
                     <Input
                       type="number"
                       min={0}
@@ -865,7 +861,7 @@ export function UsersPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[#FDFDFD]/80">Expiry Date</label>
+                    <label className="text-xs font-medium text-[#FDFDFD]/80">{t("Expiry Date")}</label>
                     <Input
                       type="date"
                       value={expireDate}
@@ -874,7 +870,7 @@ export function UsersPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[#FDFDFD]/80">IP Limit</label>
+                    <label className="text-xs font-medium text-[#FDFDFD]/80">{t("IP Limit")}</label>
                     <Input
                       type="number"
                       min={0}
@@ -892,10 +888,10 @@ export function UsersPage() {
                       value={resetStrategy}
                       onValueChange={setResetStrategy}
                       options={[
-                        { value: "none", label: "None" },
-                        { value: "daily", label: "Daily" },
-                        { value: "weekly", label: "Weekly" },
-                        { value: "monthly", label: "Monthly" },
+                        { value: "none", label: t("None") },
+                        { value: "daily", label: t("Daily") },
+                        { value: "weekly", label: t("Weekly") },
+                        { value: "monthly", label: t("Monthly") },
                       ]}
                     />
                   </div>
@@ -927,9 +923,7 @@ export function UsersPage() {
                     )}
                   </div>
                   {(inbounds ?? []).length === 0 ? (
-                    <div className="rounded-lg bg-[#161616] p-3 text-xs text-[#6E6E6E]">
-                      No inbounds configured yet. You can create inbounds anytime and they will attach automatically.
-                    </div>
+                    <div className="rounded-lg bg-[#161616] p-3 text-xs text-[#6E6E6E]">{t("No inbounds configured yet. You can create inbounds anytime and they will attach automatically.")}</div>
                   ) : (
                     <>
                       {(inboundGroups ?? []).length > 0 && (
@@ -977,10 +971,8 @@ export function UsersPage() {
                 </div>
 
                 <div className="flex justify-end gap-2 pt-2">
-                  <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit">Create Client</Button>
+                  <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>{t("Cancel")}</Button>
+                  <Button type="submit">{t("Create Client")}</Button>
                 </div>
               </form>
             </motion.div>
@@ -1021,9 +1013,9 @@ export function UsersPage() {
                 </Button>
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5 rounded-lg bg-[#161616] p-3 text-xs font-mono">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 rounded-lg bg-[#161616] p-3 text-xs font-mono">
                 <div>
-                  <div className="text-[#6E6E6E] text-[11px]">Quota</div>
+                  <div className="text-[#6E6E6E] text-[11px]">{t("Quota")}</div>
                   <div className="text-[#FDFDFD] mt-0.5">
                     {infoClient.traffic_limit_bytes > 0
                       ? formatBytes(infoClient.traffic_limit_bytes)
@@ -1031,7 +1023,7 @@ export function UsersPage() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#6E6E6E] text-[11px]">Expires</div>
+                  <div className="text-[#6E6E6E] text-[11px]">{t("Expires")}</div>
                   <div className="text-[#FDFDFD] mt-0.5">
                     {infoClient.expire_at
                       ? new Date(infoClient.expire_at).toLocaleDateString()
@@ -1039,7 +1031,7 @@ export function UsersPage() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#6E6E6E] text-[11px]">IP Limit</div>
+                  <div className="text-[#6E6E6E] text-[11px]">{t("IP Limit")}</div>
                   <div className="text-[#FDFDFD] mt-0.5">
                     {infoClient.ip_limit > 0 ? `${infoClient.ip_limit} IPs` : t("users.unlimited")}
                   </div>
@@ -1065,8 +1057,7 @@ export function UsersPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#6E6E6E] px-3.5 text-xs font-medium text-[#FDFDFD] hover:bg-[#7D7D7D]"
-                >
-                  Portal <ExternalLink className="h-3.5 w-3.5" />
+                >{t("Portal")}<ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
 
@@ -1077,12 +1068,10 @@ export function UsersPage() {
 
               {infoUris.length > 0 && (
                 <div className="space-y-2 pt-2 border-t border-[#6E6E6E]/25">
-                  <div className="text-xs font-medium text-[#6E6E6E]">Inbound Share Links</div>
+                  <div className="text-xs font-medium text-[#6E6E6E]">{t("Inbound Share Links")}</div>
                   {infoUris.some((u) => u.uri.startsWith("dnst://")) && (
                     <div className="space-y-1">
-                      <label className="text-[11px] text-[#FDFDFD]/75">
-                        Custom DNS Resolver Override (Optional)
-                      </label>
+                      <label className="text-[11px] text-[#FDFDFD]/75">{t("Custom DNS Resolver Override (Optional)")}</label>
                       <Input
                         value={customDnsResolver}
                         onChange={(e) => setCustomDnsResolver(e.target.value)}

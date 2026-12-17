@@ -1,3 +1,4 @@
+import { FA_PHRASES } from "./i18n-fa";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type Locale = "en" | "fa" | "ru" | "zh";
@@ -408,7 +409,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [dir, locale]);
 
   const setLocale = (next: Locale) => setLocaleState(next);
-  const t = (key: string) => DICTIONARIES[locale][key] ?? DICTIONARIES.en[key] ?? key;
+  const t = (key: string) => DICTIONARIES[locale][key] ?? (locale === "fa" ? FA_PHRASES[key] : undefined) ?? DICTIONARIES.en[key] ?? key;
 
   return (
     <I18nContext.Provider value={{ locale, dir, setLocale, t }}>

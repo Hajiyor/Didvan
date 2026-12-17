@@ -170,8 +170,8 @@ export function SystemPage() {
       <motion.div variants={STAGGER_ITEM} className="inline-flex rounded-lg border border-[#6E6E6E]/30 bg-[#161616] p-1">
         {(
           [
-            { key: "backup", label: "Backups & Restore", icon: Archive },
-            { key: "version", label: "Runtime & Versions", icon: Cpu },
+            { key: "backup", label: t("Backups & Restore"), icon: Archive },
+            { key: "version", label: t("Runtime & Versions"), icon: Cpu },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -218,9 +218,7 @@ export function SystemPage() {
               <Card className="lg:col-span-6 p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-medium text-[#FDFDFD]">
-                    <Clock className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-                    Scheduled Encrypted Backups
-                  </div>
+                    <Clock className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Scheduled Encrypted Backups")}</div>
                   <Badge tone={schedule?.last_status === "ok" ? "blue" : "grey"}>
                     {formatLabel(schedule?.last_status ?? "idle")}
                   </Badge>
@@ -229,30 +227,28 @@ export function SystemPage() {
                 <form onSubmit={handleSaveSchedule} className="space-y-3">
                   <div className="flex items-center justify-between rounded-lg bg-[#161616] px-4 py-3">
                     <div>
-                      <div className="text-xs font-medium text-[#FDFDFD]">Enable Automatic Snapshots</div>
-                      <div className="text-[11px] text-[#6E6E6E]">
-                        Encrypts inbounds, clients, rules, and nodes with AES-256-GCM
-                      </div>
+                      <div className="text-xs font-medium text-[#FDFDFD]">{t("Enable Automatic Snapshots")}</div>
+                      <div className="text-[11px] text-[#6E6E6E]">{t("Encrypts inbounds, clients, rules, and nodes with AES-256-GCM")}</div>
                     </div>
                     <Switch checked={schedEnabled} onCheckedChange={setSchedEnabled} />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label className="text-xs text-[#FDFDFD]/75">Frequency</label>
+                      <label className="text-xs text-[#FDFDFD]/75">{t("Frequency")}</label>
                       <AppSelect
                         value={intervalHours}
                         onValueChange={setIntervalHours}
                         options={[
-                          { value: "6", label: "Every 6 Hours" },
-                          { value: "12", label: "Every 12 Hours" },
-                          { value: "24", label: "Daily (24 Hours)" },
-                          { value: "168", label: "Weekly (7 Days)" },
+                          { value: "6", label: t("Every 6 Hours") },
+                          { value: "12", label: t("Every 12 Hours") },
+                          { value: "24", label: t("Daily (24 Hours)") },
+                          { value: "168", label: t("Weekly (7 Days)") },
                         ]}
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs text-[#FDFDFD]/75">Retention Count</label>
+                      <label className="text-xs text-[#FDFDFD]/75">{t("Retention Count")}</label>
                       <Input
                         type="number"
                         min={1}
@@ -265,7 +261,7 @@ export function SystemPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs text-[#FDFDFD]/75">Local Snapshot Directory</label>
+                    <label className="text-xs text-[#FDFDFD]/75">{t("Local Snapshot Directory")}</label>
                     <Input
                       required
                       value={localDir}
@@ -277,7 +273,7 @@ export function SystemPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label className="text-xs text-[#FDFDFD]/75">S3 / R2 Endpoint (Optional)</label>
+                      <label className="text-xs text-[#FDFDFD]/75">{t("S3 / R2 Endpoint (Optional)")}</label>
                       <Input
                         value={s3Endpoint}
                         onChange={(e) => setS3Endpoint(e.target.value)}
@@ -286,7 +282,7 @@ export function SystemPage() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs text-[#FDFDFD]/75">Bucket Name</label>
+                      <label className="text-xs text-[#FDFDFD]/75">{t("Bucket Name")}</label>
                       <Input
                         value={s3Bucket}
                         onChange={(e) => setS3Bucket(e.target.value)}
@@ -329,9 +325,7 @@ export function SystemPage() {
               <Card className="lg:col-span-6 p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-medium text-[#FDFDFD]">
-                    <RotateCcw className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-                    1-Click Encrypted Restore
-                  </div>
+                    <RotateCcw className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("1-Click Encrypted Restore")}</div>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -345,8 +339,7 @@ export function SystemPage() {
                     variant="secondary"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    <Upload className="h-3.5 w-3.5" /> Choose .enc.json File
-                  </Button>
+                    <Upload className="h-3.5 w-3.5" />{t("Choose .enc.json File")}</Button>
                 </div>
 
                 <form onSubmit={handleRestoreBackup} className="space-y-3">
@@ -355,7 +348,7 @@ export function SystemPage() {
                     rows={7}
                     value={restorePayload}
                     onChange={(e) => setRestorePayload(e.target.value)}
-                    placeholder="Select a didvan-backup-*.enc.json file above or paste the encrypted payload here..."
+                    placeholder={t("Select a didvan-backup-*.enc.json file above or paste the encrypted payload here...")}
                     className="w-full rounded-lg border border-[#6E6E6E]/40 bg-[#161616] p-3 text-xs font-mono text-[#FDFDFD] focus:border-[#007BB5] focus:outline-none"
                   />
                   <Button type="submit" size="sm" disabled={restoring || !restorePayload.trim()}>
@@ -369,10 +362,9 @@ export function SystemPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <Card className="lg:col-span-6 p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <div className="text-sm font-medium">Snapshot History</div>
+                  <div className="text-sm font-medium">{t("Snapshot History")}</div>
                   <Button size="sm" onClick={handleCreateBackup}>
-                    <Download className="h-3.5 w-3.5" /> Export Backup Now
-                  </Button>
+                    <Download className="h-3.5 w-3.5" />{t("Export Backup Now")}</Button>
                 </div>
                 <div className="space-y-2">
                   {(backups ?? []).map((b) => (
@@ -392,9 +384,7 @@ export function SystemPage() {
                     </div>
                   ))}
                   {(backups ?? []).length === 0 && (
-                    <div className="rounded-lg bg-[#161616] px-4 py-6 text-center text-xs text-[#6E6E6E]">
-                      No snapshots recorded yet.
-                    </div>
+                    <div className="rounded-lg bg-[#161616] px-4 py-6 text-center text-xs text-[#6E6E6E]">{t("No snapshots recorded yet.")}</div>
                   )}
                 </div>
               </Card>
@@ -402,9 +392,7 @@ export function SystemPage() {
               <Card className="lg:col-span-6 p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-medium">
-                    <Upload className="h-4 w-4 text-[#007BB5]" />
-                    Legacy Panel Migrator
-                  </div>
+                    <Upload className="h-4 w-4 text-[#007BB5]" />{t("Legacy Panel Migrator")}</div>
                   <AppSelect
                     value={sourcePanel}
                     onValueChange={setSourcePanel}
@@ -425,9 +413,7 @@ export function SystemPage() {
                     placeholder='{"users":[{"username":"alice","data_limit":53687091200}],"inbounds":[]}'
                     className="w-full rounded-lg border border-[#6E6E6E]/40 bg-[#161616] p-3 text-xs font-mono text-[#FDFDFD] focus:border-[#007BB5] focus:outline-none"
                   />
-                  <Button type="submit" size="sm" variant="secondary">
-                    Run Import
-                  </Button>
+                  <Button type="submit" size="sm" variant="secondary">{t("Run Import")}</Button>
                 </form>
               </Card>
             </div>
@@ -444,21 +430,21 @@ export function SystemPage() {
           >
             <Card className="p-5 max-w-xl space-y-3 font-mono text-xs">
               <div className="flex justify-between py-1.5 border-b border-[#6E6E6E]/20">
-                <span className="text-[#6E6E6E]">Didvan Panel</span>
+                <span className="text-[#6E6E6E]">{t("Didvan Panel")}</span>
                 <span className="text-[#FDFDFD]">v{version?.didvan_version ?? "0.1.0"}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-[#6E6E6E]/20">
-                <span className="text-[#6E6E6E]">Zurvan Core</span>
+                <span className="text-[#6E6E6E]">{t("Zurvan Core")}</span>
                 <span className="text-[#007BB5]">{version?.zurvan_version ?? "checking..."}</span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-[#6E6E6E]/20">
-                <span className="text-[#6E6E6E]">Rust Edition / Arch</span>
+                <span className="text-[#6E6E6E]">{t("Rust Edition / Arch")}</span>
                 <span className="text-[#FDFDFD]">
                   {version?.rust_edition ?? "2024"} / {version?.target_arch ?? "x86_64"}
                 </span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-[#6E6E6E]">Storage Engine</span>
+                <span className="text-[#6E6E6E]">{t("Storage Engine")}</span>
                 <span className="text-[#FDFDFD]">{version?.database_engine ?? "SQLite WAL"}</span>
               </div>
             </Card>

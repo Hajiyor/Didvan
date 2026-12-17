@@ -70,12 +70,10 @@ export function ApiKeysPage() {
       <motion.div variants={STAGGER_ITEM} className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <Card className="lg:col-span-5 p-5 space-y-3.5">
           <div className="flex items-center gap-2 text-sm font-medium text-[#FDFDFD]">
-            <KeyRound className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-            Generate Scoped API Key
-          </div>
+            <KeyRound className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Generate Scoped API Key")}</div>
           <form onSubmit={handleCreateKey} className="space-y-3">
             <div className="space-y-1.5">
-              <label className="text-xs text-[#FDFDFD]/75">Key Name</label>
+              <label className="text-xs text-[#FDFDFD]/75">{t("Key Name")}</label>
               <Input
                 required
                 value={keyName}
@@ -84,20 +82,18 @@ export function ApiKeysPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs text-[#FDFDFD]/75">Permission Scope</label>
+              <label className="text-xs text-[#FDFDFD]/75">{t("Permission Scope")}</label>
               <AppSelect
                 value={keyScope}
                 onValueChange={setKeyScope}
                 options={[
-                  { value: "read_only", label: "Read Only" },
-                  { value: "provisioning", label: "Provisioning" },
-                  { value: "full_admin", label: "Full Admin" },
+                  { value: "read_only", label: t("Read Only") },
+                  { value: "provisioning", label: t("Provisioning") },
+                  { value: "full_admin", label: t("Full Admin") },
                 ]}
               />
             </div>
-            <Button type="submit" size="sm">
-              Generate Key
-            </Button>
+            <Button type="submit" size="sm">{t("Generate Key")}</Button>
           </form>
           {createdToken && (
             <div className="pt-3 border-t border-[#6E6E6E]/25">
@@ -108,7 +104,7 @@ export function ApiKeysPage() {
 
         <Card className="lg:col-span-7 p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <div className="text-sm font-medium text-[#FDFDFD]">Active API Keys</div>
+            <div className="text-sm font-medium text-[#FDFDFD]">{t("Active API Keys")}</div>
             <Badge tone="grey" className="font-mono">
               {(keys ?? []).length} Active
             </Badge>
@@ -147,9 +143,7 @@ export function ApiKeysPage() {
               </div>
             ))}
             {(keys ?? []).length === 0 && (
-              <div className="rounded-lg bg-[#161616] px-4 py-6 text-center text-xs text-[#6E6E6E]">
-                No API keys created yet. Generate one to authenticate headless clients without a username or password.
-              </div>
+              <div className="rounded-lg bg-[#161616] px-4 py-6 text-center text-xs text-[#6E6E6E]">{t("No API keys created yet. Generate one to authenticate headless clients without a username or password.")}</div>
             )}
           </div>
         </Card>
@@ -158,7 +152,7 @@ export function ApiKeysPage() {
       <motion.div variants={STAGGER_ITEM} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card className="p-5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <div className="text-sm font-medium text-[#FDFDFD]">Direct Header Authentication</div>
+            <div className="text-sm font-medium text-[#FDFDFD]">{t("Direct Header Authentication")}</div>
             <motion.button
               type="button"
               whileTap={{ scale: 0.96 }}
@@ -185,7 +179,7 @@ export function ApiKeysPage() {
 
         <Card className="p-5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <div className="text-sm font-medium text-[#FDFDFD]">API Key Session Login (API Only)</div>
+            <div className="text-sm font-medium text-[#FDFDFD]">{t("API Key Session Login (API Only)")}</div>
             <motion.button
               type="button"
               whileTap={{ scale: 0.96 }}

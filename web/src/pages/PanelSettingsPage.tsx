@@ -149,7 +149,7 @@ export function PanelSettingsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {restartNeeded && <Badge tone="orange">Restart Required</Badge>}
+          {restartNeeded && <Badge tone="orange">{t("Restart Required")}</Badge>}
           <Button
             type="button"
             variant="danger"
@@ -168,13 +168,11 @@ export function PanelSettingsPage() {
       <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <Card className="lg:col-span-6 p-5 space-y-4">
           <div className="flex items-center gap-2 text-sm font-medium text-[#FDFDFD]">
-            <Globe className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-            Network &amp; Access Control
-          </div>
+            <Globe className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Network & Access Control")}</div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-xs text-[#FDFDFD]/75">Bind Host</label>
+              <label className="text-xs text-[#FDFDFD]/75">{t("Bind Host")}</label>
               <Input
                 required
                 value={listenHost}
@@ -185,7 +183,7 @@ export function PanelSettingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs text-[#FDFDFD]/75">Panel Port</label>
+              <label className="text-xs text-[#FDFDFD]/75">{t("Panel Port")}</label>
               <div className="flex items-center gap-2">
                 <Input
                   required
@@ -197,15 +195,13 @@ export function PanelSettingsPage() {
                   className="font-mono"
                 />
                 <Button type="button" variant="secondary" size="sm" onClick={randomizePort}>
-                  <Dices className="h-3.5 w-3.5" />
-                  Random
-                </Button>
+                  <Dices className="h-3.5 w-3.5" />{t("Random")}</Button>
               </div>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs text-[#FDFDFD]/75">Secret Base Path</label>
+            <label className="text-xs text-[#FDFDFD]/75">{t("Secret Base Path")}</label>
             <div className="flex items-center gap-2">
               <Input
                 required
@@ -214,14 +210,12 @@ export function PanelSettingsPage() {
                 placeholder="/"
                 className="font-mono"
               />
-              <Button type="button" variant="secondary" size="sm" onClick={generateSecretPath}>
-                Generate
-              </Button>
+              <Button type="button" variant="secondary" size="sm" onClick={generateSecretPath}>{t("Generate")}</Button>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs text-[#FDFDFD]/75">IP Allowlist (Comma-Separated, Empty = All)</label>
+            <label className="text-xs text-[#FDFDFD]/75">{t("IP Allowlist (Comma-Separated, Empty = All)")}</label>
             <Input
               value={ipAllowlist}
               onChange={(e) => setIpAllowlist(e.target.value)}
@@ -232,10 +226,8 @@ export function PanelSettingsPage() {
 
           <div className="flex items-center justify-between rounded-lg bg-[#161616] px-4 py-3">
             <div>
-              <div className="text-xs font-medium text-[#FDFDFD]">Secure Session Cookies</div>
-              <div className="text-[11px] text-[#6E6E6E]">
-                Require HTTPS transport for session cookies
-              </div>
+              <div className="text-xs font-medium text-[#FDFDFD]">{t("Secure Session Cookies")}</div>
+              <div className="text-[11px] text-[#6E6E6E]">{t("Require HTTPS transport for session cookies")}</div>
             </div>
             <Switch checked={secureCookies} onCheckedChange={setSecureCookies} />
           </div>
@@ -251,9 +243,7 @@ export function PanelSettingsPage() {
         <Card className="lg:col-span-6 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-medium text-[#FDFDFD]">
-              <Lock className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-              Panel HTTPS &amp; Automated TLS (ACME)
-            </div>
+              <Lock className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Panel HTTPS & Automated TLS (ACME)")}</div>
             {settings?.tls_expires_at && (
               <Badge tone="blue" className="font-mono">
                 Expires {new Date(settings.tls_expires_at).toLocaleDateString()}
@@ -263,29 +253,27 @@ export function PanelSettingsPage() {
 
           <div className="flex items-center justify-between rounded-lg bg-[#161616] px-4 py-3">
             <div>
-              <div className="text-xs font-medium text-[#FDFDFD]">Enable Panel HTTPS</div>
-              <div className="text-[11px] text-[#6E6E6E]">
-                Serve Didvan over TLS using the configured certificate
-              </div>
+              <div className="text-xs font-medium text-[#FDFDFD]">{t("Enable Panel HTTPS")}</div>
+              <div className="text-[11px] text-[#6E6E6E]">{t("Serve Didvan over TLS using the configured certificate")}</div>
             </div>
             <Switch checked={httpsEnabled} onCheckedChange={setHttpsEnabled} />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs text-[#FDFDFD]/75">Certificate Mode</label>
+            <label className="text-xs text-[#FDFDFD]/75">{t("Certificate Mode")}</label>
             <AppSelect
               value={tlsMode}
               onValueChange={setTlsMode}
               options={[
-                { value: "self_signed", label: "Self-Signed (Instant X.509)" },
-                { value: "acme", label: "ACME Automated (Let's Encrypt)" },
-                { value: "custom", label: "Custom PEM Certificate" },
+                { value: "self_signed", label: t("Self-Signed (Instant X.509)") },
+                { value: "acme", label: t("ACME Automated (Let's Encrypt)") },
+                { value: "custom", label: t("Custom PEM Certificate") },
               ]}
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs text-[#FDFDFD]/75">Domain Or Server IP</label>
+            <label className="text-xs text-[#FDFDFD]/75">{t("Domain Or Server IP")}</label>
             <Input
               value={tlsDomain}
               onChange={(e) => setTlsDomain(e.target.value)}
@@ -306,7 +294,7 @@ export function PanelSettingsPage() {
               >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div className="space-y-1.5">
-                    <label className="text-xs text-[#FDFDFD]/75">ACME Account Email</label>
+                    <label className="text-xs text-[#FDFDFD]/75">{t("ACME Account Email")}</label>
                     <Input
                       type="email"
                       value={acmeEmail}
@@ -315,13 +303,13 @@ export function PanelSettingsPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs text-[#FDFDFD]/75">Challenge Type</label>
+                    <label className="text-xs text-[#FDFDFD]/75">{t("Challenge Type")}</label>
                     <AppSelect
                       value={acmeChallenge}
                       onValueChange={setAcmeChallenge}
                       options={[
-                        { value: "http_01", label: "HTTP-01 (/.well-known)" },
-                        { value: "dns_01", label: "DNS-01 (Wildcard)" },
+                        { value: "http_01", label: t("HTTP-01 (/.well-known)") },
+                        { value: "dns_01", label: t("DNS-01 (Wildcard)") },
                       ]}
                     />
                   </div>
@@ -340,7 +328,7 @@ export function PanelSettingsPage() {
               >
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div className="space-y-1.5">
-                    <label className="text-xs text-[#FDFDFD]/75">Certificate PEM Path</label>
+                    <label className="text-xs text-[#FDFDFD]/75">{t("Certificate PEM Path")}</label>
                     <Input
                       value={tlsCertPath}
                       onChange={(e) => setTlsCertPath(e.target.value)}
@@ -349,7 +337,7 @@ export function PanelSettingsPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs text-[#FDFDFD]/75">Private Key PEM Path</label>
+                    <label className="text-xs text-[#FDFDFD]/75">{t("Private Key PEM Path")}</label>
                     <Input
                       value={tlsKeyPath}
                       onChange={(e) => setTlsKeyPath(e.target.value)}

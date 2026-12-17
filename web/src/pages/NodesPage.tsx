@@ -145,9 +145,7 @@ export function NodesPage() {
 
         <Card className="lg:col-span-7 p-5 space-y-4">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Plus className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-            Register Remote Edge Node
-          </div>
+            <Plus className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Register Remote Edge Node")}</div>
           <form onSubmit={handleRegister} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="eu-fra-01" />
@@ -155,7 +153,7 @@ export function NodesPage() {
                 required
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="IP or Hostname"
+                placeholder={t("IP or Hostname")}
                 className="font-mono"
               />
               <Input value={apiPort} onChange={(e) => setApiPort(e.target.value)} className="font-mono" />
@@ -172,9 +170,7 @@ export function NodesPage() {
                 placeholder="EU-Edge, Relay-Entry"
               />
             </div>
-            <Button type="submit" size="sm">
-              Register Node
-            </Button>
+            <Button type="submit" size="sm">{t("Register Node")}</Button>
           </form>
 
           <div className="pt-2 border-t border-[#6E6E6E]/25">
@@ -189,9 +185,7 @@ export function NodesPage() {
       <motion.div variants={STAGGER_ITEM}>
         <Card className="p-5 space-y-3">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Server className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-            Registered Nodes
-          </div>
+            <Server className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Registered Nodes")}</div>
           <div ref={listRef} className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {(nodes ?? []).map((n) => {
               const regionName = getCountryName(n.country_code);
@@ -210,7 +204,7 @@ export function NodesPage() {
                         <Badge tone={n.status === "online" ? "blue" : "orange"}>
                           {formatLabel(n.status)}
                         </Badge>
-                        {n.is_local && <Badge tone="grey">Primary</Badge>}
+                        {n.is_local && <Badge tone="grey">{t("Primary")}</Badge>}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs">
                         <span className="font-mono text-[#FDFDFD]/85">

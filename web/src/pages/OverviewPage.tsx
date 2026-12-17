@@ -122,7 +122,7 @@ export function OverviewPage({
             <Badge tone={stateTone}>{t(`status.${status?.supervisor_state ?? "checking"}`)}</Badge>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 py-2 border-y border-[#6E6E6E]/25">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2 border-y border-[#6E6E6E]/25">
             <div>
               <div className="text-xs text-[#6E6E6E]">{t("overview.activeSessions")}</div>
               <div className="text-2xl font-semibold font-mono tabular-nums text-[#FDFDFD] mt-1">
@@ -224,9 +224,7 @@ export function OverviewPage({
         <Card className="lg:col-span-5 p-5 flex flex-col justify-between gap-4 hover-lift">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-medium">
-              <HardDrive className="h-4 w-4 text-[#6E6E6E]" strokeWidth={1.75} />
-              Memory Pressure
-            </div>
+              <HardDrive className="h-4 w-4 text-[#6E6E6E]" strokeWidth={1.75} />{t("Memory Pressure")}</div>
             <Badge tone={memPct > 85 ? "orange" : "grey"} className="font-mono">
               <NumberFlow value={memPct} suffix="%" />
             </Badge>
@@ -281,9 +279,7 @@ export function OverviewPage({
             </div>
           </div>
           {rollupPoints.length === 0 ? (
-            <div className="flex h-36 items-center justify-center rounded-lg bg-[#161616] border border-[#6E6E6E]/20 text-xs text-[#6E6E6E]">
-              Hourly traffic buckets will appear here as users transfer data through Zurvan Core.
-            </div>
+            <div className="flex h-36 items-center justify-center rounded-lg bg-[#161616] border border-[#6E6E6E]/20 text-xs text-[#6E6E6E]">{t("Hourly traffic buckets will appear here as users transfer data through Zurvan Core.")}</div>
           ) : (
             <TrafficRollupChart points={rollupPoints} height={184} />
           )}
