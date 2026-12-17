@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useQuery } from "@tanstack/react-query";
 import { Background, Controls, ReactFlow, type Edge, type Node } from "@xyflow/react";
@@ -14,6 +15,7 @@ import { EASE_OUT, SPRING_RAIL, STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/mo
 type RoutingTab = "pipeline" | "rules" | "dns";
 
 export function RoutingPage() {
+  const { t } = useI18n();
   const [tab, setTab] = useState<RoutingTab>("pipeline");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rulesListRef] = useAutoAnimate();
@@ -206,10 +208,10 @@ export function RoutingPage() {
       <motion.div variants={STAGGER_ITEM} className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-            Visual Routing, .zrs Studio &amp; Split-DNS
+            {t("routing.title")}
           </h1>
           <p className="text-xs text-[#6E6E6E]">
-            Inspect live traffic pipeline topology, compile zero-copy .zrs rule-sets, and tune Split-DNS / FakeIP
+            {t("routing.subtitle")}
           </p>
         </div>
       </motion.div>

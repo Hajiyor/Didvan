@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Flame, Layers, Send, ShieldBan, Trash2, Users, Waypoints } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -12,6 +13,7 @@ import { formatLabel } from "@/lib/utils";
 type OpsTab = "presets" | "resellers" | "notifications" | "firewall";
 
 export function OperationsPage() {
+  const { t } = useI18n();
   const [tab, setTab] = useState<OpsTab>("presets");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -138,10 +140,10 @@ export function OperationsPage() {
     <motion.div variants={STAGGER_CONTAINER} initial="hidden" animate="show" className="space-y-5">
       <motion.div variants={STAGGER_ITEM}>
         <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-          Operations, Alerts &amp; Firewall Guard
+          {t("ops.title")}
         </h1>
         <p className="text-xs text-[#6E6E6E]">
-          Reseller plan presets, Discord &amp; Webhook alerts, nftables port sync, and Route Simulator
+          {t("ops.subtitle")}
         </p>
       </motion.div>
 

@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { Archive, Clock, Cpu, Download, ExternalLink, RotateCcw, Save, Upload } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -13,6 +14,7 @@ import { formatBytes, formatLabel } from "@/lib/utils";
 type SysTab = "backup" | "version";
 
 export function SystemPage() {
+  const { t } = useI18n();
   const [tab, setTab] = useState<SysTab>("backup");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -149,10 +151,10 @@ export function SystemPage() {
       <motion.div variants={STAGGER_ITEM} className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-            System &amp; Disaster Recovery
+            {t("system.title")}
           </h1>
           <p className="text-xs text-[#6E6E6E]">
-            Scheduled AES-256-GCM backups, 1-click encrypted restore, legacy panel migrator, and runtime metadata
+            {t("system.subtitle")}
           </p>
         </div>
         <a

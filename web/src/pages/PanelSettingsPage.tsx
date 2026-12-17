@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { Dices, Globe, Lock, RefreshCw, Save, ShieldCheck } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -10,6 +11,7 @@ import { systemApi } from "@/lib/api";
 import { EASE_OUT, STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/motion";
 
 export function PanelSettingsPage() {
+  const { t } = useI18n();
   const { data: settings, refetch } = useQuery({
     queryKey: ["panel-settings"],
     queryFn: systemApi.getPanelSettings,
@@ -140,10 +142,10 @@ export function PanelSettingsPage() {
       <motion.div variants={STAGGER_ITEM} className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-            General &amp; HTTPS Settings
+            {t("settings.title")}
           </h1>
           <p className="text-xs text-[#6E6E6E]">
-            Configure panel bind address, random port, secret base path, automated ACME TLS certificates, and 1-click restart
+            {t("settings.subtitle")}
           </p>
         </div>
         <div className="flex items-center gap-2">

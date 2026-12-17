@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useQuery } from "@tanstack/react-query";
 import createGlobe from "cobe";
@@ -33,6 +34,7 @@ const CITY_PRESETS: Array<{
 ];
 
 export function NodesPage() {
+  const { t } = useI18n();
   const { data: nodes, refetch } = useQuery({
     queryKey: ["nodes"],
     queryFn: opsApi.listNodes,
@@ -123,10 +125,10 @@ export function NodesPage() {
     <motion.div variants={STAGGER_CONTAINER} initial="hidden" animate="show" className="space-y-5">
       <motion.div variants={STAGGER_ITEM}>
         <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-          Multi-Node Fleet &amp; Global Topology
+          {t("nodes.title")}
         </h1>
         <p className="text-xs text-[#6E6E6E]">
-          Register remote `didvan-agent` edge/exit servers and monitor live fleet presence
+          {t("nodes.subtitle")}
         </p>
       </motion.div>
 

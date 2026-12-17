@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Link2, Plus, QrCode, Trash2 } from "lucide-react";
@@ -13,6 +14,7 @@ import { STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/motion";
 import { formatBytes } from "@/lib/utils";
 
 export function SubscriptionsPage() {
+  const { t } = useI18n();
   const { data: subs, refetch } = useQuery({
     queryKey: ["subscriptions"],
     queryFn: proxyApi.listSubscriptions,
@@ -65,10 +67,10 @@ export function SubscriptionsPage() {
     <motion.div variants={STAGGER_CONTAINER} initial="hidden" animate="show" className="space-y-5">
       <motion.div variants={STAGGER_ITEM}>
         <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-          Share URIs &amp; Multi-Client Subscriptions
+          {t("subs.title")}
         </h1>
         <p className="text-xs text-[#6E6E6E]">
-          Auto-detecting `/sub/:token` endpoints for Base64, Clash/Mihomo, sing-box, and Zurvan + public user portals
+          {t("subs.subtitle")}
         </p>
       </motion.div>
 

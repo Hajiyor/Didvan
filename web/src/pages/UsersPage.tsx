@@ -269,13 +269,13 @@ export function UsersPage() {
     <motion.div variants={STAGGER_CONTAINER} initial="hidden" animate="show" className="space-y-5">
       <motion.div variants={STAGGER_ITEM} className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">Clients</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">{t("users.title")}</h1>
           <p className="text-xs text-[#6E6E6E]">
-            Manage client accounts, traffic quotas, expiry dates, inbound bindings, and subscription links
+            {t("users.subtitle")}
           </p>
         </div>
         <Button size="sm" onClick={openCreateModal}>
-          <Plus className="h-3.5 w-3.5" strokeWidth={2} /> Create a Client
+          <Plus className="h-3.5 w-3.5" strokeWidth={2} /> {t("users.create")}
         </Button>
       </motion.div>
 
@@ -347,11 +347,115 @@ export function UsersPage() {
       </AnimatePresence>
 
       <motion.div variants={STAGGER_ITEM}>
-        <Card className="p-4 overflow-x-auto">
-          <table className="w-full text-xs text-start">
+        <Card className="p-3 sm:p-4">
+          <div className="md:hidden space-y-2.5">
+            {paginated.length === 0 ? (
+              <div className="py-10 text-center text-xs text-[#6E6E6E]">
+                <div className="flex flex-col items-center gap-2">
+                  <UsersIcon className="h-5 w-5 text-[#6E6E6E]" />
+                  <span>{t("users.empty")}</span>
+                </div>
+              </div>
+            ) : (
+              paginated.map((u) => {
+                const pct =
+                  u.traffic_limit_bytes > 0
+                    ? Math.min((u.traffic_used_bytes / u.traffic_limit_bytes) * 100, 100)
+                    : 0;
+                const isEnabled =
+                  u.id in togglingStatusIds
+                    ? togglingStatusIds[u.id]
+                    : u.status === "active" || u.status === "on_hold";
+                const tone =
+                  u.status === "active" ? "blue" : u.status === "on_hold" ? "grey" : "orange";
+                return (
+                  <div
+                    key={u.id}
+                    className="rounded-lg border border-[#6E6E6E]/25 bg-[#161616] p-3 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(u.id)}
+                          onChange={() => toggleSelect(u.id)}
+                          aria-label={`Select ${u.username}`}
+                          className="h-4 w-4 shrink-0 rounded border border-[#6E6E6E]/50 bg-[#1D1D1D] accent-[#007BB5] cursor-pointer"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-medium text-sm text-[#FDFDFD] truncate">{u.username}</div>
+                          {u.email && <div className="text-[11px] text-[#6E6E6E] truncate">{u.email}</div>}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Switch
+                          size="sm"
+                          checked={isEnabled}
+                          onCheckedChange={() => void handleToggleUserStatus(u)}
+                          aria-label={`${u.username} ${isEnabled ? t("users.disable") : t("users.enable")}`}
+                        />
+                        <Badge tone={tone}>{t(`status.${u.status}`)}</Badge>
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] font-mono text-[#FDFDFD]/85">
+                        <span>
+                          {formatBytes(u.traffic_used_bytes)} /{" "}
+                          {u.traffic_limit_bytes > 0 ? formatBytes(u.traffic_limit_bytes) : t("users.unlimited")}
+                        </span>
+                        <span className="text-[#6E6E6E]">
+                          {u.expire_at
+                            ? new Date(u.expire_at).toLocaleDateString()
+                            : u.on_hold_duration_secs
+                              ? `${Math.round(u.on_hold_duration_secs / 86400)}d`
+                              : t("users.never")}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-[#242424] overflow-hidden">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${pct}%`,
+                            backgroundColor: pct > 85 ? "#F08700" : "#007BB5",
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#6E6E6E]/20">
+                      <span className="font-mono text-[11px] text-[#6E6E6E]">
+                        {u.ip_limit > 0 ? `${u.ip_limit} IP` : "∞ IP"} · {u.reset_strategy}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <Button size="sm" variant="secondary" onClick={() => void openEditModal(u)}>
+                          <Pencil className="h-3.5 w-3.5" /> {t("users.edit")}
+                        </Button>
+                        <Button size="sm" variant="primary" onClick={() => void openInfoModal(u)}>
+                          <Info className="h-3.5 w-3.5" /> {t("users.info")}
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={async () => {
+                            await opsApi.bulkUserAction([u.id], "delete");
+                            toast.success(u.username);
+                            void refetch();
+                          }}
+                          title={t("users.delete")}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-[#F08700]" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+          <div className="hidden md:block overflow-x-auto">
+          <table className="w-full min-w-[860px] text-xs text-start">
             <thead className="text-[#6E6E6E] border-b border-[#6E6E6E]/25">
               <tr>
-                <th className="py-2.5 w-10">
+                <th className="px-2 py-2.5 w-10">
                   <input
                     type="checkbox"
                     checked={filtered.length > 0 && selectedIds.size === filtered.length}
@@ -362,12 +466,12 @@ export function UsersPage() {
                     className="h-4 w-4 rounded border border-[#6E6E6E]/50 bg-[#161616] accent-[#007BB5] cursor-pointer"
                   />
                 </th>
-                <th className="py-2.5 text-start font-medium">{t("users.colClient")}</th>
-                <th className="py-2.5 text-start font-medium">{t("users.colStatus")}</th>
-                <th className="py-2.5 text-start font-medium">{t("users.colQuota")}</th>
-                <th className="py-2.5 text-start font-medium">{t("users.colIpReset")}</th>
-                <th className="py-2.5 text-start font-medium">{t("users.colExpires")}</th>
-                <th className="py-2.5 text-end font-medium">{t("users.colActions")}</th>
+                <th className="px-3 py-2.5 text-start font-medium whitespace-nowrap">{t("users.colClient")}</th>
+                <th className="px-3 py-2.5 text-start font-medium whitespace-nowrap">{t("users.colStatus")}</th>
+                <th className="px-3 py-2.5 text-start font-medium whitespace-nowrap">{t("users.colQuota")}</th>
+                <th className="px-3 py-2.5 text-start font-medium whitespace-nowrap">{t("users.colIpReset")}</th>
+                <th className="px-3 py-2.5 text-start font-medium whitespace-nowrap">{t("users.colExpires")}</th>
+                <th className="px-3 py-2.5 text-end font-medium whitespace-nowrap">{t("users.colActions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#6E6E6E]/20">
@@ -394,7 +498,7 @@ export function UsersPage() {
                     u.status === "active" ? "blue" : u.status === "on_hold" ? "grey" : "orange";
                   return (
                     <tr key={u.id} className="hover:bg-[#161616]/60 transition-[background-color] duration-100">
-                      <td className="py-3">
+                      <td className="px-3 py-3 whitespace-nowrap">
                         <input
                           type="checkbox"
                           checked={selectedIds.has(u.id)}
@@ -403,11 +507,11 @@ export function UsersPage() {
                           className="h-4 w-4 rounded border border-[#6E6E6E]/50 bg-[#161616] accent-[#007BB5] cursor-pointer"
                         />
                       </td>
-                      <td className="py-3">
+                      <td className="px-3 py-3 whitespace-nowrap">
                         <div className="font-medium text-[#FDFDFD]">{u.username}</div>
                         {u.email && <div className="text-[11px] text-[#6E6E6E]">{u.email}</div>}
                       </td>
-                      <td className="py-3">
+                      <td className="px-3 py-3 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <Switch
                             size="sm"
@@ -418,7 +522,7 @@ export function UsersPage() {
                           <Badge tone={tone}>{t(`status.${u.status}`)}</Badge>
                         </div>
                       </td>
-                      <td className="py-3 min-w-[170px]">
+                      <td className="px-3 py-3 min-w-[170px]">
                         <div className="space-y-1">
                           <div className="font-mono text-[11px] text-[#FDFDFD]/90">
                             {formatBytes(u.traffic_used_bytes)} /{" "}
@@ -435,17 +539,17 @@ export function UsersPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 font-mono text-[#6E6E6E]">
+                      <td className="px-3 py-3 font-mono text-[#6E6E6E] whitespace-nowrap">
                         {u.ip_limit > 0 ? `${u.ip_limit} IPs` : "∞ IPs"} · {u.reset_strategy}
                       </td>
-                      <td className="py-3 font-mono text-[#6E6E6E]">
+                      <td className="px-3 py-3 font-mono text-[#6E6E6E] whitespace-nowrap">
                         {u.expire_at
                           ? new Date(u.expire_at).toLocaleDateString()
                           : u.on_hold_duration_secs
                             ? `On-Hold (${Math.round(u.on_hold_duration_secs / 86400)}d)`
                             : t("users.never")}
                       </td>
-                      <td className="py-3 text-end">
+                      <td className="px-3 py-3 text-end whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <Button size="sm" variant="secondary" onClick={() => void openEditModal(u)}>
                             <Pencil className="h-3.5 w-3.5" /> {t("users.edit")}
@@ -473,6 +577,7 @@ export function UsersPage() {
               )}
             </tbody>
           </table>
+          </div>
           {filtered.length > pageSize && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#6E6E6E]/25 pt-3 text-xs text-[#6E6E6E]">
               <span className="font-mono">

@@ -245,17 +245,17 @@ export function InboundsPage() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">{t("inbounds.title")}</h1>
           <p className="text-xs text-[#6E6E6E]">
-            {enabledCount} active of {(inbounds ?? []).length} configured Zurvan Build 82 listeners
+            {enabledCount} {t("inbounds.activeOf")} {(inbounds ?? []).length}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-60">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6E6E]" />
+          <div className="relative w-full sm:w-60">
+            <Search className="pointer-events-none absolute top-1/2 start-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6E6E]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("inbounds.search")}
-              className="pl-8"
+              className="ps-8"
             />
           </div>
           <Button
@@ -360,15 +360,15 @@ export function InboundsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[760px] text-start text-xs">
                 <thead>
                   <tr className="border-b border-[#6E6E6E]/25 bg-[#1D1D1D] text-[11px] font-semibold tracking-wider text-[#6E6E6E] uppercase">
-                    <th className="px-4 py-3">Enabled</th>
-                    <th className="px-4 py-3">Remark</th>
-                    <th className="px-4 py-3">Port</th>
-                    <th className="px-4 py-3">Protocol & Stack</th>
-                    <th className="px-4 py-3">Traffic</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3 whitespace-nowrap">{t("inbounds.colEnabled")}</th>
+                    <th className="px-4 py-3 whitespace-nowrap">{t("inbounds.colRemark")}</th>
+                    <th className="px-4 py-3 whitespace-nowrap">{t("inbounds.colPort")}</th>
+                    <th className="px-4 py-3 whitespace-nowrap">{t("inbounds.colProtocol")}</th>
+                    <th className="px-4 py-3 whitespace-nowrap">{t("inbounds.colTraffic")}</th>
+                    <th className="px-4 py-3 text-end whitespace-nowrap">{t("inbounds.colActions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#6E6E6E]/15">

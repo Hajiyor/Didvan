@@ -126,7 +126,7 @@ export function AppShell({
   onLogout: () => void;
   children: ReactNode;
 }) {
-  const { t, locale, setLocale } = useI18n();
+  const { t, dir, locale, setLocale } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     return localStorage.getItem("didvan_sidebar_collapsed") === "1";
@@ -368,9 +368,9 @@ export function AppShell({
             onClick={() => setMobileMenuOpen(false)}
           >
             <motion.aside
-              initial={{ x: "-100%" }}
+              initial={{ x: dir === "rtl" ? "100%" : "-100%" }}
               animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
+              exit={{ x: dir === "rtl" ? "100%" : "-100%" }}
               transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}
               onClick={(e) => e.stopPropagation()}
               className="w-64 h-full bg-[#161616] border-e border-[#6E6E6E]/30 flex flex-col"
@@ -407,7 +407,7 @@ export function AppShell({
               className="flex items-center gap-2 rounded-lg border-0 bg-[#242424] px-3 py-1.5 text-xs text-[#FDFDFD]/80 hover:text-[#FDFDFD] hover:bg-[#2C2C2C] transition-[background-color,color] duration-150 cursor-pointer"
             >
               <CommandIcon className="h-3.5 w-3.5 text-[#007BB5]" strokeWidth={1.75} />
-              <span className="hidden sm:inline">Command Menu</span>
+              <span className="hidden sm:inline">{t("shell.command")}</span>
               <kbd className="ms-1 rounded bg-[#161616] px-1.5 py-0.5 text-[10px] font-mono text-[#FDFDFD]/80">
                 ⌘K
               </kbd>

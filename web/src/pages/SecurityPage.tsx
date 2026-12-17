@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useQuery } from "@tanstack/react-query";
 import { Fingerprint, ShieldAlert, ShieldCheck, Trash2, UserPlus } from "lucide-react";
@@ -18,6 +19,7 @@ export function SecurityPage({
   currentAdmin: AdminView;
   onAdminUpdated: () => void;
 }) {
+  const { t } = useI18n();
   const { data: admins, refetch: refetchAdmins } = useQuery({
     queryKey: ["admins"],
     queryFn: api.listAdmins,
@@ -195,10 +197,10 @@ export function SecurityPage({
     >
       <motion.div variants={STAGGER_ITEM}>
         <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-          Security, RBAC &amp; Audit Trail
+          {t("security.title")}
         </h1>
         <p className="text-xs text-[#6E6E6E]">
-          Argon2id passwords, AES-256-GCM encrypted TOTP secrets, and immutable operator audit logs
+          {t("security.subtitle")}
         </p>
       </motion.div>
 

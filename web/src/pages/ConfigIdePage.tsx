@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import Editor from "@monaco-editor/react";
 import { useQuery } from "@tanstack/react-query";
 import { FileCode2, History, Import, RefreshCw, RotateCcw } from "lucide-react";
@@ -11,6 +12,7 @@ import { proxyApi } from "@/lib/api";
 import { STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/motion";
 
 export function ConfigIdePage() {
+  const { t } = useI18n();
   const { data: synth, refetch: refetchSynth } = useQuery({
     queryKey: ["synthesized-config"],
     queryFn: proxyApi.synthesizeConfig,
@@ -92,10 +94,10 @@ export function ConfigIdePage() {
       <motion.div variants={STAGGER_ITEM} className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-            Config IDE, Snapshots &amp; Importer
+            {t("config.title")}
           </h1>
           <p className="text-xs text-[#6E6E6E]">
-            Canonical Zurvan TOML editor with `zurvan check` validation, wait-free `arc-swap` hot reload, and Xray/sing-box import
+            {t("config.subtitle")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

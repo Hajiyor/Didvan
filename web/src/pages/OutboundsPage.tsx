@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Trash2, Waypoints, Zap } from "lucide-react";
@@ -11,6 +12,7 @@ import { proxyApi } from "@/lib/api";
 import { STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/motion";
 
 export function OutboundsPage() {
+  const { t } = useI18n();
   const { data: outbounds, refetch } = useQuery({
     queryKey: ["outbounds"],
     queryFn: proxyApi.listOutbounds,
@@ -77,10 +79,10 @@ export function OutboundsPage() {
       <motion.div variants={STAGGER_ITEM} className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-            Outbounds, Detours &amp; WARP
+            {t("outbounds.title")}
           </h1>
           <p className="text-xs text-[#6E6E6E]">
-            Manage direct/block exits, Selector/URLTest/Fallback groups, detour chains, and Cloudflare WARP
+            {t("outbounds.subtitle")}
           </p>
         </div>
         <Button size="sm" variant="secondary" onClick={addWarpPreset}>

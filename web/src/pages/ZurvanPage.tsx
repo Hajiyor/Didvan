@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, GitBranch, KeyRound, Radar, Stethoscope, XCircle } from "lucide-react";
@@ -11,6 +12,7 @@ import { STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/motion";
 import { formatLabel } from "@/lib/utils";
 
 export function ZurvanPage() {
+  const { t } = useI18n();
   const { data: status } = useQuery({
     queryKey: ["zurvan-status"],
     queryFn: api.zurvanStatus,
@@ -69,7 +71,7 @@ export function ZurvanPage() {
       <motion.div variants={STAGGER_ITEM} className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-            Zurvan Core Diagnostics
+            {t("zurvan.title")}
           </h1>
           <p className="text-xs text-[#6E6E6E]">
             Native CLI bridge to <span className="font-mono text-[#FDFDFD]/80">{status?.binary_path ?? "zurvan"}</span>

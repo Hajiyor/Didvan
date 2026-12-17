@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, KeyRound, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
@@ -11,6 +12,7 @@ import { SPRING_TACTILE, STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/motion";
 import { copyToClipboard, formatLabel } from "@/lib/utils";
 
 export function ApiKeysPage() {
+  const { t } = useI18n();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [keyName, setKeyName] = useState("Automation Client");
   const [keyScope, setKeyScope] = useState("provisioning");
@@ -55,10 +57,10 @@ export function ApiKeysPage() {
       <motion.div variants={STAGGER_ITEM} className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-            API Key Settings
+            {t("apikeys.title")}
           </h1>
           <p className="text-xs text-[#6E6E6E]">
-            Create scoped API keys for passwordless programmatic access and headless API session login
+            {t("apikeys.subtitle")}
           </p>
         </div>
       </motion.div>
