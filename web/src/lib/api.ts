@@ -340,6 +340,21 @@ export interface InboundRecord {
   updated_at: string;
 }
 
+export interface InboundGroupRecord {
+  id: string;
+  name: string;
+  description: string;
+  inbound_ids: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpsertInboundGroupRequest {
+  name: string;
+  description: string;
+  inbound_ids: string[];
+}
+
 export interface UpsertInboundRequest {
   tag: string;
   remark?: string;
@@ -497,6 +512,13 @@ export const proxyApi = {
       method: "POST",
       body: JSON.stringify(req),
     }),
+
+  listInboundGroups: () => apiFetch<InboundGroupRecord[]>("/inbound-groups"),
+  createInboundGroup: (req: UpsertInboundGroupRequest) =>
+    apiFetch<InboundGroupRecord>("/inbound-groups", { method: "POST", body: JSON.stringify(req) }),
+  updateInboundGroup: (id: string, req: UpsertInboundGroupRequest) =>
+    apiFetch<InboundGroupRecord>(`/inbound-groups/${id}`, { method: "PUT", body: JSON.stringify(req) }),
+  deleteInboundGroup: (id: string) => apiFetch<void>(`/inbound-groups/${id}`, { method: "DELETE" }),
 
   listOutbounds: () => apiFetch<OutboundRecord[]>("/outbounds"),
   createOutbound: (req: UpsertOutboundRequest) =>

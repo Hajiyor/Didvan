@@ -41,7 +41,7 @@ interface NavSubItem {
 interface NavGroup {
   id: string;
   path: string;
-  label: string;
+  labelKey: string;
   icon: typeof LayoutDashboard;
   children?: NavSubItem[];
 }
@@ -50,25 +50,25 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: "overview",
     path: "/",
-    label: "Overview",
+    labelKey: "nav.overview",
     icon: LayoutDashboard,
   },
   {
     id: "inbounds",
     path: "/inbounds",
-    label: "Inbounds",
+    labelKey: "nav.inbounds",
     icon: Network,
   },
   {
     id: "clients",
     path: "/users",
-    label: "Clients",
+    labelKey: "nav.users",
     icon: Users,
   },
   {
     id: "zurvan",
     path: "/zurvan",
-    label: "Zurvan Configs",
+    labelKey: "nav.zurvanConfigs",
     icon: SlidersHorizontal,
     children: [
       { path: "/zurvan", labelKey: "nav.zurvan", icon: Cpu },
@@ -80,19 +80,19 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: "nodes",
     path: "/nodes",
-    label: "Fleet Nodes",
+    labelKey: "nav.nodes",
     icon: Server,
   },
   {
     id: "api-docs",
     path: "/api-docs",
-    label: "API Docs",
+    labelKey: "nav.apiDocs",
     icon: BookOpen,
   },
   {
     id: "settings",
     path: "/settings",
-    label: "Panel Settings",
+    labelKey: "nav.settings",
     icon: Settings,
     children: [
       { path: "/settings", labelKey: "nav.panelSettings", icon: SlidersHorizontal },
@@ -173,7 +173,7 @@ export function AppShell({
             <div key={group.id} className="space-y-1">
               <motion.button
                 type="button"
-                title={isIconOnly ? group.label : undefined}
+                title={isIconOnly ? t(group.labelKey) : undefined}
                 whileTap={{ scale: 0.97 }}
                 transition={SPRING_TACTILE}
                 onClick={() => {
@@ -213,7 +213,7 @@ export function AppShell({
                     )}
                     strokeWidth={isLeafActive || isChildActive ? 2 : 1.75}
                   />
-                  {!isIconOnly && <span className="truncate">{group.label}</span>}
+                  {!isIconOnly && <span className="truncate">{t(group.labelKey)}</span>}
                 </span>
 
                 {hasChildren && !isIconOnly && (
@@ -296,7 +296,7 @@ export function AppShell({
         initial={false}
         animate={{ width: collapsed ? 72 : 256 }}
         transition={{ duration: 0.22, ease: EASE_OUT }}
-        className="hidden md:flex shrink-0 border-e border-[#6E6E6E]/25 bg-[#161616] flex-col overflow-hidden"
+        className="hidden md:flex sticky top-0 h-[100dvh] shrink-0 border-e border-[#6E6E6E]/25 bg-[#161616] flex-col overflow-hidden"
       >
         <div
           className={cn(
@@ -324,8 +324,8 @@ export function AppShell({
             whileTap={{ scale: 0.92 }}
             transition={SPRING_TACTILE}
             onClick={() => setCollapsed((c) => !c)}
-            title={collapsed ? "Expand sidebar" : "Minimize sidebar"}
-            aria-label={collapsed ? "Expand sidebar" : "Minimize sidebar"}
+            title={collapsed ? t("shell.expandSidebar") : t("shell.minimizeSidebar")}
+            aria-label={collapsed ? t("shell.expandSidebar") : t("shell.minimizeSidebar")}
             className="h-8 w-8 shrink-0 rounded-lg border-0 bg-transparent flex items-center justify-center text-[#6E6E6E] hover:text-[#FDFDFD] hover:bg-[#242424] transition-[background-color,color] duration-150 cursor-pointer"
           >
             {collapsed ? (
@@ -350,7 +350,7 @@ export function AppShell({
                 <div className="font-medium text-sm text-[#FDFDFD] truncate">{admin.username}</div>
               </div>
             )}
-            <Button variant="ghost" size="icon" onClick={onLogout} title="Sign Out">
+            <Button variant="ghost" size="icon" onClick={onLogout} title={t("shell.signOut")}>
               <LogOut className="h-4 w-4" strokeWidth={1.75} />
             </Button>
           </div>

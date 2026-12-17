@@ -74,6 +74,14 @@ pub fn api_router() -> Router<AppState> {
             put(proxy::update_inbound).delete(proxy::delete_inbound),
         )
         .route(
+            "/inbound-groups",
+            get(proxy::list_inbound_groups).post(proxy::create_inbound_group),
+        )
+        .route(
+            "/inbound-groups/{id}",
+            put(proxy::update_inbound_group).delete(proxy::delete_inbound_group),
+        )
+        .route(
             "/outbounds",
             get(proxy::list_outbounds).post(proxy::create_outbound),
         )

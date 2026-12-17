@@ -1124,3 +1124,24 @@ pub struct RestoreBackupResponse {
     pub restored_nodes: usize,
     pub restored_presets: usize,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct InboundGroupRecord {
+    pub id: Uuid,
+    pub name: String,
+    pub description: String,
+    pub inbound_ids: Vec<Uuid>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct UpsertInboundGroupRequest {
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub inbound_ids: Vec<Uuid>,
+}

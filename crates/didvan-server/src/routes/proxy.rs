@@ -6,8 +6,8 @@ use chrono::{Duration, Utc};
 use didvan_shared::{
     AdminRole, AlertSeverity, CertificateView, CliCommandOutput, ConfigRevisionDetail,
     ConvertConfigRequest, CreateCertificateRequest, CreateRuleSetRequest, GeneratedConfigResponse,
-    InboundPreviewResponse, InboundRecord, OutboundRecord, RoutingRuleRecord, RuleSetRecord,
-    SplitDnsConfig, SubscriptionProfile, UpsertInboundRequest, UpsertOutboundRequest,
+    InboundGroupRecord, InboundPreviewResponse, InboundRecord, OutboundRecord, RoutingRuleRecord, RuleSetRecord,
+    SplitDnsConfig, SubscriptionProfile, UpsertInboundGroupRequest, UpsertInboundRequest, UpsertOutboundRequest,
     UpsertRoutingRuleRequest,
 };
 use uuid::Uuid;
@@ -601,4 +601,55 @@ pub async fn convert_legacy_config(
         out.stdout = converted;
     }
     Ok(Json(out))
+}
+
+pub async fn list_inbound_groups(
+    State(state): State<AppState>,
+    _auth: AuthContext,
+) -> Result<Json<Vec<InboundGroupRecord>>, ApiError> {
+    let items = state.db.list_inbound_groups().await?;
+    Ok(Json(items))
+}
+
+pub async fn create_inbound_group(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Json(req): Json<UpsertInboundGroupRequest>,
+) -> Result<(StatusCode, Json<InboundGroupRecord>), ApiError> {
+    auth.require_role(AdminRole::Admin)?;
+    if req.name.trim().is_empty() {
+        return Err(ApiError::BadRequest("group name is required".to_owned()));
+    }
+    let created = state.db.create_inbound_group(&req).await?;
+    Ok((StatusCode::CREATED, Json(created)))
+}
+
+pub async fn update_inbound_group(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Path(id): Path<Uuid>,
+    Json(req): Json<UpsertInboundGroupRequest>,
+) -> Result<Json<InboundGroupRecord>, ApiError> {
+    auth.require_role(AdminRole::Admin)?;
+    if req.name.trim().is_empty() {
+        return Err(ApiError::BadRequest("group name is required".to_owned()));
+    }
+    let updated = state
+        .db
+        .update_inbound_group(id, &req)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("inbound group not found".to_owned()))?;
+    Ok(Json(updated))
+}
+
+pub async fn delete_inbound_group(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    auth.require_role(AdminRole::Admin)?;
+    if !state.db.delete_inbound_group(id).await? {
+        return Err(ApiError::NotFound("inbound group not found".to_owned()));
+    }
+    Ok(StatusCode::NO_CONTENT)
 }

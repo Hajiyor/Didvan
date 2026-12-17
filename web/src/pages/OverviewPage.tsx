@@ -9,7 +9,8 @@ import { TrafficRollupChart } from "@/components/traffic-rollup-chart";
 import { Badge, Button, Card, InlineAlert } from "@/components/ui/primitives";
 import { api, opsApi, type HostMetricsSnapshot, type ZurvanMetricsSnapshot } from "@/lib/api";
 import { STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/motion";
-import { formatBytes, formatLabel, formatRate, formatUptime } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
+import { formatBytes, formatRate, formatUptime } from "@/lib/utils";
 
 export function OverviewPage({
   latestHost,
@@ -20,6 +21,7 @@ export function OverviewPage({
   hostHistory: HostMetricsSnapshot[];
   zurvanMetrics: ZurvanMetricsSnapshot | null;
 }) {
+  const { t } = useI18n();
   const [actionError, setActionError] = useState<string | null>(null);
   const { data: status, refetch } = useQuery({
     queryKey: ["zurvan-status"],
@@ -78,9 +80,9 @@ export function OverviewPage({
     >
       <motion.div variants={STAGGER_ITEM} className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">Control Plane Overview</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">{t("overview.title")}</h1>
           <p className="text-xs text-[#6E6E6E]">
-            Live 1-second telemetry stream from host kernel and Zurvan Core
+            {t("overview.subtitle")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -89,21 +91,21 @@ export function OverviewPage({
             variant="primary"
             onClick={() => runAction("Zurvan Core started", api.zurvanStart)}
           >
-            <Play className="h-3.5 w-3.5" strokeWidth={1.75} /> Start Core
+            <Play className="h-3.5 w-3.5" strokeWidth={1.75} /> {t("overview.startCore")}
           </Button>
           <Button
             size="sm"
             variant="secondary"
             onClick={() => runAction("Zurvan Core restarted", api.zurvanRestart)}
           >
-            <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} /> Restart
+            <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} /> {t("overview.restart")}
           </Button>
           <Button
             size="sm"
             variant="danger"
             onClick={() => runAction("Zurvan Core stopped", api.zurvanStop)}
           >
-            <Square className="h-3.5 w-3.5" strokeWidth={1.75} /> Stop
+            <Square className="h-3.5 w-3.5" strokeWidth={1.75} /> {t("overview.stop")}
           </Button>
         </div>
       </motion.div>
@@ -115,20 +117,20 @@ export function OverviewPage({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-medium text-[#FDFDFD]">
               <Cpu className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-              Zurvan Core Engine
+              {t("overview.coreEngine")}
             </div>
-            <Badge tone={stateTone}>{formatLabel(status?.supervisor_state ?? "checking")}</Badge>
+            <Badge tone={stateTone}>{t(`status.${status?.supervisor_state ?? "checking"}`)}</Badge>
           </div>
 
           <div className="grid grid-cols-2 gap-4 py-2 border-y border-[#6E6E6E]/25">
             <div>
-              <div className="text-xs text-[#6E6E6E]">Active sessions</div>
+              <div className="text-xs text-[#6E6E6E]">{t("overview.activeSessions")}</div>
               <div className="text-2xl font-semibold font-mono tabular-nums text-[#FDFDFD] mt-1">
                 <NumberFlow value={activeConns} />
               </div>
             </div>
             <div>
-              <div className="text-xs text-[#6E6E6E]">Config generation</div>
+              <div className="text-xs text-[#6E6E6E]">{t("overview.configGeneration")}</div>
               <div className="text-2xl font-semibold font-mono tabular-nums text-[#007BB5] mt-1">
                 #<NumberFlow value={generation} />
               </div>
@@ -137,7 +139,7 @@ export function OverviewPage({
 
           <div className="flex items-center justify-between text-xs font-mono text-[#6E6E6E]">
             <span className="truncate">{status?.binary_path ?? "zurvan"}</span>
-            <span>{status?.pid ? `PID ${status.pid}` : "Standby"}</span>
+            <span>{status?.pid ? `PID ${status.pid}` : t("overview.standby")}</span>
           </div>
         </Card>
 
@@ -145,7 +147,7 @@ export function OverviewPage({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-medium">
               <ArrowDownUp className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-              Aggregate Network Throughput
+              {t("overview.networkThroughput")}
             </div>
             <Badge tone="blue" className="font-mono">
               <Network className="h-3 w-3" strokeWidth={1.75} />
@@ -157,8 +159,8 @@ export function OverviewPage({
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#6E6E6E]">
             <span>TX {latestHost ? formatRate(latestHost.net_tx_bytes_per_sec) : "0 B/s"}</span>
-            <span>Open descriptors: {latestHost?.open_fds ?? 0}</span>
-            <span>Host uptime: {latestHost ? formatUptime(latestHost.uptime_secs) : "--"}</span>
+            <span>{t("overview.openDescriptors")}: {latestHost?.open_fds ?? 0}</span>
+            <span>{t("overview.hostUptime")}: {latestHost ? formatUptime(latestHost.uptime_secs) : "--"}</span>
           </div>
         </Card>
       </motion.div>
@@ -168,7 +170,14 @@ export function OverviewPage({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Activity className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-              CPU Utilization
+              {t("overview.cpuUtilization")}
+              {latestHost && (
+                <Badge tone="grey" className="font-mono text-[11px]">
+                  {latestHost.cpu_physical_cores === latestHost.cpu_logical_cores
+                    ? `${latestHost.cpu_logical_cores} ${t("overview.cores")}`
+                    : `${latestHost.cpu_physical_cores} ${t("overview.cores")} · ${latestHost.cpu_logical_cores} ${t("overview.threads")}`}
+                </Badge>
+              )}
             </div>
             <div className="text-lg font-semibold font-mono tabular-nums text-[#FDFDFD]">
               <NumberFlow value={cpuPct} suffix="%" />
@@ -177,19 +186,19 @@ export function OverviewPage({
           <Sparkline values={cpuSeries} stroke={cpuPct > 85 ? "#F08700" : "#007BB5"} height={76} />
           <div className="space-y-2 border-t border-[#6E6E6E]/20 pt-3">
             <div className="text-xs font-medium text-[#FDFDFD] truncate">
-              {latestHost?.cpu_brand || "Detecting processor..."}
+              {latestHost?.cpu_brand || t("overview.detectingCpu")}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
               <div className="rounded-lg bg-[#161616] px-2.5 py-2">
-                <div className="text-[10px] text-[#6E6E6E]">Cores / Threads</div>
+                <div className="text-[10px] text-[#6E6E6E]">{t("overview.coresThreads")}</div>
                 <div className="text-[#FDFDFD] mt-0.5">
                   {latestHost
-                    ? `${latestHost.cpu_physical_cores}C / ${latestHost.cpu_logical_cores}T`
+                    ? `${latestHost.cpu_physical_cores} ${t("overview.cores")} / ${latestHost.cpu_logical_cores} ${t("overview.threads")}`
                     : "--"}
                 </div>
               </div>
               <div className="rounded-lg bg-[#161616] px-2.5 py-2">
-                <div className="text-[10px] text-[#6E6E6E]">Clock</div>
+                <div className="text-[10px] text-[#6E6E6E]">{t("overview.clock")}</div>
                 <div className="text-[#FDFDFD] mt-0.5">
                   {latestHost && latestHost.cpu_freq_mhz > 0
                     ? `${(latestHost.cpu_freq_mhz / 1000).toFixed(2)} GHz`
@@ -197,11 +206,11 @@ export function OverviewPage({
                 </div>
               </div>
               <div className="rounded-lg bg-[#161616] px-2.5 py-2">
-                <div className="text-[10px] text-[#6E6E6E]">Arch</div>
+                <div className="text-[10px] text-[#6E6E6E]">{t("overview.arch")}</div>
                 <div className="text-[#FDFDFD] mt-0.5">{latestHost?.cpu_arch ?? "--"}</div>
               </div>
               <div className="rounded-lg bg-[#161616] px-2.5 py-2">
-                <div className="text-[10px] text-[#6E6E6E]">Load Avg</div>
+                <div className="text-[10px] text-[#6E6E6E]">{t("overview.loadAvg")}</div>
                 <div className="text-[#FDFDFD] mt-0.5">
                   {latestHost
                     ? `${latestHost.load_one.toFixed(2)} / ${latestHost.load_five.toFixed(2)}`
@@ -234,8 +243,8 @@ export function OverviewPage({
               />
             </div>
             <div className="flex justify-between text-xs font-mono text-[#6E6E6E]">
-              <span>Used: {latestHost ? formatBytes(latestHost.memory_used_bytes) : "--"}</span>
-              <span>Total: {latestHost ? formatBytes(latestHost.memory_total_bytes) : "--"}</span>
+              <span>{t("overview.ramUsed")}: {latestHost ? formatBytes(latestHost.memory_used_bytes) : "--"}</span>
+              <span>{t("overview.total")}: {latestHost ? formatBytes(latestHost.memory_total_bytes) : "--"}</span>
             </div>
           </div>
 
@@ -253,17 +262,17 @@ export function OverviewPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm font-medium">
               <ArrowDownUp className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-              24-Hour Historical Traffic Rollup
+              {t("overview.traffic24h")}
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-3 text-xs font-mono text-[#6E6E6E]">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-xs bg-[#007BB5]" />
-                  Down {formatBytes(rollupDownTotal)}
+                  {t("overview.download")} {formatBytes(rollupDownTotal)}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-xs bg-[#6E6E6E]" />
-                  Up {formatBytes(rollupUpTotal)}
+                  {t("overview.upload")} {formatBytes(rollupUpTotal)}
                 </span>
               </div>
               <Badge tone="blue" className="font-mono">
