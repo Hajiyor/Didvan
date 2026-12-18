@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Trash2, Waypoints, Zap } from "lucide-react";
@@ -11,6 +12,7 @@ import { proxyApi } from "@/lib/api";
 import { STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/motion";
 
 export function OutboundsPage() {
+  const { t } = useI18n();
   const { data: outbounds, refetch } = useQuery({
     queryKey: ["outbounds"],
     queryFn: proxyApi.listOutbounds,
@@ -77,15 +79,14 @@ export function OutboundsPage() {
       <motion.div variants={STAGGER_ITEM} className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-            Outbounds, Detours &amp; WARP
+            {t("outbounds.title")}
           </h1>
           <p className="text-xs text-[#6E6E6E]">
-            Manage direct/block exits, Selector/URLTest/Fallback groups, detour chains, and Cloudflare WARP
+            {t("outbounds.subtitle")}
           </p>
         </div>
         <Button size="sm" variant="secondary" onClick={addWarpPreset}>
-          <Zap className="h-3.5 w-3.5 text-[#F08700]" strokeWidth={1.75} /> Add WARP Preset
-        </Button>
+          <Zap className="h-3.5 w-3.5 text-[#F08700]" strokeWidth={1.75} />{t("Add WARP Preset")}</Button>
       </motion.div>
 
       <InlineAlert message={errorMsg} onDismiss={() => setErrorMsg(null)} />
@@ -93,40 +94,38 @@ export function OutboundsPage() {
       <motion.div variants={STAGGER_ITEM} className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <Card className="lg:col-span-5 p-5 space-y-4">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Plus className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-            Add Outbound or Group
-          </div>
+            <Plus className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Add Outbound or Group")}</div>
           <form onSubmit={handleCreate} className="space-y-3">
             <div className="space-y-1.5">
-              <label className="text-xs text-[#FDFDFD]/75">Tag</label>
+              <label className="text-xs text-[#FDFDFD]/75">{t("Tag")}</label>
               <Input required value={tag} onChange={(e) => setTag(e.target.value)} placeholder="eu-relay" />
             </div>
             <div className="space-y-1.5">
-              <label className="block text-xs text-[#FDFDFD]/75">Type</label>
+              <label className="block text-xs text-[#FDFDFD]/75">{t("Type")}</label>
               <AppSelect
                 value={protocol}
                 onValueChange={setProtocol}
                 options={[
-                  { value: "direct", label: "Direct" },
-                  { value: "block", label: "Block" },
-                  { value: "wireguard", label: "WireGuard / WARP" },
-                  { value: "vless", label: "VLESS (Chain Exit)" },
-                  { value: "hysteria2", label: "Hysteria 2 (Chain Exit)" },
-                  { value: "selector", label: "Selector Group" },
-                  { value: "urltest", label: "URLTest Group" },
-                  { value: "fallback", label: "Fallback Group" },
-                  { value: "load_balancer", label: "Load Balancer Group" },
+                  { value: "direct", label: t("Direct") },
+                  { value: "block", label: t("Block") },
+                  { value: "wireguard", label: t("WireGuard / WARP") },
+                  { value: "vless", label: t("VLESS (Chain Exit)") },
+                  { value: "hysteria2", label: t("Hysteria 2 (Chain Exit)") },
+                  { value: "selector", label: t("Selector Group") },
+                  { value: "urltest", label: t("URLTest Group") },
+                  { value: "fallback", label: t("Fallback Group") },
+                  { value: "load_balancer", label: t("Load Balancer Group") },
                 ]}
               />
             </div>
             {["selector", "urltest", "fallback", "load_balancer"].includes(protocol) ? (
               <div className="space-y-1.5">
-                <label className="text-xs text-[#FDFDFD]/75">Group Members (comma-separated)</label>
+                <label className="text-xs text-[#FDFDFD]/75">{t("Group Members (comma-separated)")}</label>
                 <Input value={members} onChange={(e) => setMembers(e.target.value)} className="font-mono" />
               </div>
             ) : (
               <div className="space-y-1.5">
-                <label className="text-xs text-[#FDFDFD]/75">Detour Outbound Tag (optional)</label>
+                <label className="text-xs text-[#FDFDFD]/75">{t("Detour Outbound Tag (optional)")}</label>
                 <Input
                   value={detour}
                   onChange={(e) => setDetour(e.target.value)}
@@ -137,19 +136,15 @@ export function OutboundsPage() {
             )}
             <label className="flex items-center gap-2.5 text-xs text-[#FDFDFD]/90 cursor-pointer select-none">
               <Switch checked={isDefault} onCheckedChange={setIsDefault} />
-              <span>Set As Default Route Final Outbound</span>
+              <span>{t("Set As Default Route Final Outbound")}</span>
             </label>
-            <Button type="submit" className="w-full">
-              Create Outbound
-            </Button>
+            <Button type="submit" className="w-full">{t("Create Outbound")}</Button>
           </form>
         </Card>
 
         <Card className="lg:col-span-7 p-5 space-y-3">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Waypoints className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-            Configured Outbounds
-          </div>
+            <Waypoints className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Configured Outbounds")}</div>
           <div ref={listRef} className="space-y-2.5">
             {(outbounds ?? []).map((ob) => (
               <div
@@ -162,7 +157,7 @@ export function OutboundsPage() {
                     <Badge tone="blue" className="font-mono">
                       {ob.protocol}
                     </Badge>
-                    {ob.is_default && <Badge tone="orange">Default</Badge>}
+                    {ob.is_default && <Badge tone="orange">{t("Default")}</Badge>}
                   </div>
                   <div className="text-xs font-mono text-[#6E6E6E] truncate max-w-md">
                     {ob.settings_json}

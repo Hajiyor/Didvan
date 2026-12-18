@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Link2, Plus, QrCode, Trash2 } from "lucide-react";
@@ -13,6 +14,7 @@ import { STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/motion";
 import { formatBytes } from "@/lib/utils";
 
 export function SubscriptionsPage() {
+  const { t } = useI18n();
   const { data: subs, refetch } = useQuery({
     queryKey: ["subscriptions"],
     queryFn: proxyApi.listSubscriptions,
@@ -65,10 +67,10 @@ export function SubscriptionsPage() {
     <motion.div variants={STAGGER_CONTAINER} initial="hidden" animate="show" className="space-y-5">
       <motion.div variants={STAGGER_ITEM}>
         <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-          Share URIs &amp; Multi-Client Subscriptions
+          {t("subs.title")}
         </h1>
         <p className="text-xs text-[#6E6E6E]">
-          Auto-detecting `/sub/:token` endpoints for Base64, Clash/Mihomo, sing-box, and Zurvan + public user portals
+          {t("subs.subtitle")}
         </p>
       </motion.div>
 
@@ -77,44 +79,36 @@ export function SubscriptionsPage() {
       <motion.div variants={STAGGER_ITEM} className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <Card className="lg:col-span-5 p-5 space-y-4">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Plus className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-            Create Subscription Profile
-          </div>
+            <Plus className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Create Subscription Profile")}</div>
           <form onSubmit={handleCreate} className="space-y-3">
             <div className="space-y-1.5">
-              <label className="text-xs text-[#FDFDFD]/75">Username</label>
+              <label className="text-xs text-[#FDFDFD]/75">{t("Username")}</label>
               <Input required value={username} onChange={(e) => setUsername(e.target.value)} placeholder="client-01" />
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               <div className="space-y-1.5">
-                <label className="text-xs text-[#6E6E6E]">Quota (GB)</label>
+                <label className="text-xs text-[#6E6E6E]">{t("Quota (GB)")}</label>
                 <Input value={limitGb} onChange={(e) => setLimitGb(e.target.value)} className="font-mono" />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs text-[#6E6E6E]">Days</label>
+                <label className="text-xs text-[#6E6E6E]">{t("Days")}</label>
                 <Input value={expireDays} onChange={(e) => setExpireDays(e.target.value)} className="font-mono" />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs text-[#6E6E6E]">IP Limit</label>
+                <label className="text-xs text-[#6E6E6E]">{t("IP Limit")}</label>
                 <Input value={ipLimit} onChange={(e) => setIpLimit(e.target.value)} className="font-mono" />
               </div>
             </div>
-            <Button type="submit" className="w-full">
-              Generate subscription
-            </Button>
+            <Button type="submit" className="w-full">{t("Generate subscription")}</Button>
           </form>
         </Card>
 
         <Card className="lg:col-span-7 p-5 space-y-3">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Link2 className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-            Active Subscriptions
-          </div>
+            <Link2 className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Active Subscriptions")}</div>
           <div ref={listRef} className="space-y-2.5">
             {(subs ?? []).length === 0 ? (
-              <div className="text-xs text-[#6E6E6E]">
-                No subscriptions yet. Create one to generate live share URIs, QR codes, and a public user portal.
-              </div>
+              <div className="text-xs text-[#6E6E6E]">{t("No subscriptions yet. Create one to generate live share URIs, QR codes, and a public user portal.")}</div>
             ) : (
               (subs ?? []).map((sub) => (
                 <div
@@ -134,14 +128,13 @@ export function SubscriptionsPage() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Button size="sm" variant="secondary" onClick={() => openShareDrawer(sub)}>
-                      <QrCode className="h-3.5 w-3.5" /> Share &amp; QR
-                    </Button>
+                      <QrCode className="h-3.5 w-3.5" />{t("Share & QR")}</Button>
                     <a
                       href={`${baseOrigin}/portal/${sub.sub_token}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#6E6E6E]/35 text-[#FDFDFD]/80 hover:border-[#007BB5] hover:text-[#FDFDFD]"
-                      title="Open public user portal"
+                      title={t("Open public user portal")}
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
@@ -196,11 +189,9 @@ export function SubscriptionsPage() {
                   value={`${baseOrigin}/portal/${selectedSub.sub_token}`}
                 />
                 <div className="space-y-2 pt-2 border-t border-[#6E6E6E]/25">
-                  <div className="text-xs font-medium text-[#6E6E6E]">Individual Inbound Share URIs</div>
+                  <div className="text-xs font-medium text-[#6E6E6E]">{t("Individual Inbound Share URIs")}</div>
                   {selectedUris.length === 0 ? (
-                    <div className="text-xs text-[#6E6E6E]">
-                      Add an enabled inbound in Inbounds to generate protocol share URIs.
-                    </div>
+                    <div className="text-xs text-[#6E6E6E]">{t("Add an enabled inbound in Inbounds to generate protocol share URIs.")}</div>
                   ) : (
                     selectedUris.map((item) => (
                       <CopyableField

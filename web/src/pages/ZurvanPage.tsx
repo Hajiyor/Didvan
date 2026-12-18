@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, GitBranch, KeyRound, Radar, Stethoscope, XCircle } from "lucide-react";
@@ -11,6 +12,7 @@ import { STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/motion";
 import { formatLabel } from "@/lib/utils";
 
 export function ZurvanPage() {
+  const { t } = useI18n();
   const { data: status } = useQuery({
     queryKey: ["zurvan-status"],
     queryFn: api.zurvanStatus,
@@ -69,7 +71,7 @@ export function ZurvanPage() {
       <motion.div variants={STAGGER_ITEM} className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-            Zurvan Core Diagnostics
+            {t("zurvan.title")}
           </h1>
           <p className="text-xs text-[#6E6E6E]">
             Native CLI bridge to <span className="font-mono text-[#FDFDFD]/80">{status?.binary_path ?? "zurvan"}</span>
@@ -86,9 +88,7 @@ export function ZurvanPage() {
         <Card className="lg:col-span-7 p-5 space-y-3 hover-lift">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-medium">
-              <Stethoscope className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-              Host Offloads (`zurvan doctor`)
-            </div>
+              <Stethoscope className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Host Offloads (`zurvan doctor`)")}</div>
             <Button
               size="sm"
               variant="secondary"
@@ -108,9 +108,7 @@ export function ZurvanPage() {
         <Card className="lg:col-span-5 p-5 space-y-3 hover-lift">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-medium">
-              <KeyRound className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-              Credential Workshop
-            </div>
+              <KeyRound className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Credential Workshop")}</div>
             <Button
               size="sm"
               disabled={busy === "keygen"}
@@ -132,10 +130,7 @@ export function ZurvanPage() {
                   return <CopyableField key={`${k}-${i}`} label={k} value={v} />;
                 })
             ) : (
-              <div className="rounded-lg border border-[#6E6E6E]/25 bg-[#161616] p-3.5 text-xs text-[#6E6E6E] leading-relaxed">
-                Generate fresh UUID, X25519 REALITY keypairs, shortIds, WireGuard keys, ML-KEM-768,
-                and Shadowsocks 2022 PSKs.
-              </div>
+              <div className="rounded-lg border border-[#6E6E6E]/25 bg-[#161616] p-3.5 text-xs text-[#6E6E6E] leading-relaxed">{t("Generate fresh UUID, X25519 REALITY keypairs, shortIds, WireGuard keys, ML-KEM-768, and Shadowsocks 2022 PSKs.")}</div>
             )}
           </div>
         </Card>
@@ -145,9 +140,7 @@ export function ZurvanPage() {
         <Card className="p-5 space-y-3 hover-lift">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm font-medium">
-              <Radar className="h-4 w-4 text-[#F08700]" strokeWidth={1.75} />
-              REALITY Camouflage Prober
-            </div>
+              <Radar className="h-4 w-4 text-[#F08700]" strokeWidth={1.75} />{t("REALITY Camouflage Prober")}</div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <Input
                 value={realityTarget}
@@ -183,27 +176,23 @@ export function ZurvanPage() {
         <Card className="lg:col-span-8 p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <Activity className="h-4 w-4 text-[#007BB5]" />
-              Live Active Connections
-            </div>
+              <Activity className="h-4 w-4 text-[#007BB5]" />{t("Live Active Connections")}</div>
             <Badge tone="blue" className="font-mono">
               {(connections ?? []).length} Active
             </Badge>
           </div>
           {(connections ?? []).length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#6E6E6E]">
-              No active proxy sessions reported by Zurvan Core.
-            </div>
+            <div className="py-8 text-center text-xs text-[#6E6E6E]">{t("No active proxy sessions reported by Zurvan Core.")}</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[640px] text-start text-xs">
                 <thead>
                   <tr className="border-b border-[#6E6E6E]/25 text-[11px] text-[#6E6E6E] uppercase">
                     <th className="py-2 pr-3">ID</th>
-                    <th className="py-2 pr-3">Inbound</th>
-                    <th className="py-2 pr-3">Destination</th>
-                    <th className="py-2 pr-3">Up / Down</th>
-                    <th className="py-2 text-right">Action</th>
+                    <th className="py-2 pr-3">{t("Inbound")}</th>
+                    <th className="py-2 pr-3">{t("Destination")}</th>
+                    <th className="py-2 pr-3">{t("Up / Down")}</th>
+                    <th className="py-2 text-end">{t("Action")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#6E6E6E]/15 font-mono">
@@ -217,7 +206,7 @@ export function ZurvanPage() {
                       <td className="py-2 pr-3 text-[#6E6E6E]">
                         {conn.upload}B / {conn.download}B
                       </td>
-                      <td className="py-2 text-right">
+                      <td className="py-2 text-end">
                         <Button
                           size="sm"
                           variant="danger"
@@ -233,9 +222,7 @@ export function ZurvanPage() {
                             }
                           }}
                         >
-                          <XCircle className="h-3.5 w-3.5" />
-                          Kill
-                        </Button>
+                          <XCircle className="h-3.5 w-3.5" />{t("Kill")}</Button>
                       </td>
                     </tr>
                   ))}
@@ -248,14 +235,10 @@ export function ZurvanPage() {
         <Card className="lg:col-span-4 p-5 space-y-3">
           <div className="flex items-center justify-between text-sm font-semibold">
             <div className="flex items-center gap-2">
-              <GitBranch className="h-4 w-4 text-[#007BB5]" />
-              Outbound Selectors
-            </div>
+              <GitBranch className="h-4 w-4 text-[#007BB5]" />{t("Outbound Selectors")}</div>
           </div>
           {(selectors ?? []).length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#6E6E6E]">
-              No active selector groups registered.
-            </div>
+            <div className="py-8 text-center text-xs text-[#6E6E6E]">{t("No active selector groups registered.")}</div>
           ) : (
             <div className="space-y-3">
               {(selectors ?? []).map((sel) => (
@@ -273,7 +256,7 @@ export function ZurvanPage() {
                       onChange={(e) =>
                         setSelectorTargets((prev) => ({ ...prev, [sel.group]: e.target.value }))
                       }
-                      placeholder="Target outbound tag"
+                      placeholder={t("Target outbound tag")}
                       className="h-8 font-mono text-xs"
                     />
                     <Button
@@ -289,9 +272,7 @@ export function ZurvanPage() {
                           toast.error(err instanceof Error ? err.message : "Switch failed");
                         }
                       }}
-                    >
-                      Switch
-                    </Button>
+                    >{t("Switch")}</Button>
                   </div>
                 </div>
               ))}

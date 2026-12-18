@@ -84,7 +84,10 @@ pub fn spawn_telemetry_tasks(
                 .first()
                 .map_or_else(|| "Unknown CPU".to_owned(), |c| c.brand().trim().to_owned());
             let cpu_logical_cores = cpus.len();
-            let cpu_physical_cores = sys.physical_core_count().unwrap_or(cpu_logical_cores);
+            let cpu_physical_cores = sys
+                .physical_core_count()
+                .filter(|&count| count > 0)
+                .unwrap_or(cpu_logical_cores);
             let cpu_freq_mhz = cpus.first().map_or(0, sysinfo::Cpu::frequency);
 
             host_bus.publish(WsServerEvent::HostMetrics(HostMetricsSnapshot {

@@ -1,7 +1,7 @@
 use chrono::{DateTime, Utc};
 use didvan_shared::{
-    CertificateView, ConfigRevisionDetail, InboundRecord, OutboundRecord, RoutingRuleRecord,
-    RuleSetRecord, SubscriptionProfile, UpsertInboundRequest, UpsertOutboundRequest,
+    CertificateView, ConfigRevisionDetail, InboundGroupRecord, InboundRecord, OutboundRecord, RoutingRuleRecord,
+    RuleSetRecord, SubscriptionProfile, UpsertInboundGroupRequest, UpsertInboundRequest, UpsertOutboundRequest,
     UpsertRoutingRuleRequest,
 };
 use sqlx::Row;
@@ -626,7 +626,164 @@ impl Database {
             .await?;
         Ok(res.rows_affected() > 0)
     }
+
+    pub async fn list_inbound_groups(&self) -> Result<Vec<InboundGroupRecord>, DbError> {
+        let rows = sqlx::query(
+            "SELECT id, name, description, created_at, updated_at              FROM inbound_groups ORDER BY name ASC",
+        )
+        .fetch_all(self.pool())
+        .await?;
+
+        let member_rows = sqlx::query(
+            "SELECT group_id, inbound_id FROM inbound_group_members ORDER BY inbound_id ASC",
+        )
+        .fetch_all(self.pool())
+        .await?;
+
+        let mut members_by_group: std::collections::HashMap<String, Vec<Uuid>> =
+            std::collections::HashMap::new();
+        for mr in member_rows {
+            let group_id: String = mr.try_get("group_id")?;
+            let inbound_id_str: String = mr.try_get("inbound_id")?;
+            let inbound_id = parse_uuid(&inbound_id_str)?;
+            members_by_group.entry(group_id).or_default().push(inbound_id);
+        }
+
+        let mut out = Vec::with_capacity(rows.len());
+        for row in rows {
+            let id_str: String = row.try_get("id")?;
+            let created_str: String = row.try_get("created_at")?;
+            let updated_str: String = row.try_get("updated_at")?;
+            let inbound_ids = members_by_group.remove(&id_str).unwrap_or_default();
+            out.push(InboundGroupRecord {
+                id: parse_uuid(&id_str)?,
+                name: row.try_get("name")?,
+                description: row.try_get("description")?,
+                inbound_ids,
+                created_at: parse_dt(&created_str)?,
+                updated_at: parse_dt(&updated_str)?,
+            });
+        }
+        Ok(out)
+    }
+
+    pub async fn create_inbound_group(
+        &self,
+        req: &UpsertInboundGroupRequest,
+    ) -> Result<InboundGroupRecord, DbError> {
+        let id = Uuid::new_v4();
+        let now = Utc::now();
+        let now_str = now.to_rfc3339();
+        let name = req.name.trim().to_owned();
+        let description = req.description.trim().to_owned();
+
+        let mut tx = self.pool().begin().await?;
+        sqlx::query(
+            "INSERT INTO inbound_groups (id, name, description, created_at, updated_at)              VALUES (?1, ?2, ?3, ?4, ?4)",
+        )
+        .bind(id.to_string())
+        .bind(&name)
+        .bind(&description)
+        .bind(&now_str)
+        .execute(&mut *tx)
+        .await?;
+
+        let mut unique_ids = Vec::new();
+        for inbound_id in &req.inbound_ids {
+            if !unique_ids.contains(inbound_id) {
+                unique_ids.push(*inbound_id);
+                sqlx::query(
+                    "INSERT OR IGNORE INTO inbound_group_members (group_id, inbound_id)                      VALUES (?1, ?2)",
+                )
+                .bind(id.to_string())
+                .bind(inbound_id.to_string())
+                .execute(&mut *tx)
+                .await?;
+            }
+        }
+        tx.commit().await?;
+
+        Ok(InboundGroupRecord {
+            id,
+            name,
+            description,
+            inbound_ids: unique_ids,
+            created_at: now,
+            updated_at: now,
+        })
+    }
+
+    pub async fn update_inbound_group(
+        &self,
+        id: Uuid,
+        req: &UpsertInboundGroupRequest,
+    ) -> Result<Option<InboundGroupRecord>, DbError> {
+        let existing = sqlx::query(
+            "SELECT created_at FROM inbound_groups WHERE id = ?1",
+        )
+        .bind(id.to_string())
+        .fetch_optional(self.pool())
+        .await?;
+        let Some(row) = existing else {
+            return Ok(None);
+        };
+        let created_str: String = row.try_get("created_at")?;
+        let created_at = parse_dt(&created_str)?;
+        let now = Utc::now();
+        let now_str = now.to_rfc3339();
+        let name = req.name.trim().to_owned();
+        let description = req.description.trim().to_owned();
+
+        let mut tx = self.pool().begin().await?;
+        sqlx::query(
+            "UPDATE inbound_groups SET name = ?1, description = ?2, updated_at = ?3 WHERE id = ?4",
+        )
+        .bind(&name)
+        .bind(&description)
+        .bind(&now_str)
+        .bind(id.to_string())
+        .execute(&mut *tx)
+        .await?;
+
+        sqlx::query("DELETE FROM inbound_group_members WHERE group_id = ?1")
+            .bind(id.to_string())
+            .execute(&mut *tx)
+            .await?;
+
+        let mut unique_ids = Vec::new();
+        for inbound_id in &req.inbound_ids {
+            if !unique_ids.contains(inbound_id) {
+                unique_ids.push(*inbound_id);
+                sqlx::query(
+                    "INSERT OR IGNORE INTO inbound_group_members (group_id, inbound_id)                      VALUES (?1, ?2)",
+                )
+                .bind(id.to_string())
+                .bind(inbound_id.to_string())
+                .execute(&mut *tx)
+                .await?;
+            }
+        }
+        tx.commit().await?;
+
+        Ok(Some(InboundGroupRecord {
+            id,
+            name,
+            description,
+            inbound_ids: unique_ids,
+            created_at,
+            updated_at: now,
+        }))
+    }
+
+    pub async fn delete_inbound_group(&self, id: Uuid) -> Result<bool, DbError> {
+        let res = sqlx::query("DELETE FROM inbound_groups WHERE id = ?1")
+            .bind(id.to_string())
+            .execute(self.pool())
+            .await?;
+        Ok(res.rows_affected() > 0)
+    }
 }
+
 
 fn parse_inbound_row(row: &sqlx::sqlite::SqliteRow) -> Result<InboundRecord, DbError> {
     let id_str: String = row.try_get("id")?;

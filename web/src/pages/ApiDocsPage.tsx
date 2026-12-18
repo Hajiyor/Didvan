@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { BookOpen, Check, Copy, ExternalLink, Play, Send, Shield, Terminal, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -662,6 +663,7 @@ function EndpointBlock({
 }
 
 export function ApiDocsPage() {
+  const { t } = useI18n();
   const [activeId, setActiveId] = useState<string>(DOC_SECTIONS[0].id);
   const [playgroundAuthMode, setPlaygroundAuthMode] = useState<"session" | "api_key">("session");
   const [playgroundApiKey, setPlaygroundApiKey] = useState("");
@@ -731,9 +733,9 @@ export function ApiDocsPage() {
             className="space-y-6"
           >
             <div className="space-y-2">
-              <div className="text-xs font-medium text-[#007BB5]">{current.group}</div>
+              <div className="text-xs font-medium text-[#007BB5]">{t(current.group)}</div>
               <h1 className="text-2xl font-semibold tracking-tight text-[#FDFDFD]">
-                {current.title}
+                {t(current.title)}
               </h1>
               <p className="text-sm text-[#FDFDFD]/75 leading-relaxed">
                 {current.intro}
@@ -766,7 +768,7 @@ export function ApiDocsPage() {
               <Card className="overflow-hidden">
                 {current.tableTitle && (
                   <div className="px-4 py-2.5 border-b border-[#6E6E6E]/25 text-xs font-semibold text-[#FDFDFD]">
-                    {current.tableTitle}
+                    {t(current.tableTitle)}
                   </div>
                 )}
                 <div className="overflow-x-auto">
@@ -775,7 +777,7 @@ export function ApiDocsPage() {
                       <tr>
                         {current.tableHeaders.map((h) => (
                           <th key={h} className="px-4 py-2.5 text-start font-medium">
-                            {h}
+                            {t(h)}
                           </th>
                         ))}
                       </tr>

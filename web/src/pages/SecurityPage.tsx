@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useQuery } from "@tanstack/react-query";
 import { Fingerprint, ShieldAlert, ShieldCheck, Trash2, UserPlus } from "lucide-react";
@@ -18,6 +19,7 @@ export function SecurityPage({
   currentAdmin: AdminView;
   onAdminUpdated: () => void;
 }) {
+  const { t } = useI18n();
   const { data: admins, refetch: refetchAdmins } = useQuery({
     queryKey: ["admins"],
     queryFn: api.listAdmins,
@@ -195,10 +197,10 @@ export function SecurityPage({
     >
       <motion.div variants={STAGGER_ITEM}>
         <h1 className="text-xl font-semibold tracking-tight text-[#FDFDFD]">
-          Security, RBAC &amp; Audit Trail
+          {t("security.title")}
         </h1>
         <p className="text-xs text-[#6E6E6E]">
-          Argon2id passwords, AES-256-GCM encrypted TOTP secrets, and immutable operator audit logs
+          {t("security.subtitle")}
         </p>
       </motion.div>
 
@@ -219,19 +221,12 @@ export function SecurityPage({
               {currentAdmin.totp_enabled ? "Enabled" : "Disabled"}
             </Badge>
           </div>
-          <p className="text-xs text-[#6E6E6E] leading-relaxed">
-            Require RFC 6238 authenticator codes on sign-in with 8 encrypted single-use recovery
-            codes.
-          </p>
+          <p className="text-xs text-[#6E6E6E] leading-relaxed">{t("Require RFC 6238 authenticator codes on sign-in with 8 encrypted single-use recovery codes.")}</p>
           <div className="pt-1">
             {currentAdmin.totp_enabled ? (
-              <Button size="sm" variant="danger" onClick={disableTotp}>
-                Disable 2FA
-              </Button>
+              <Button size="sm" variant="danger" onClick={disableTotp}>{t("Disable 2FA")}</Button>
             ) : (
-              <Button size="sm" onClick={startTotpEnroll}>
-                Enroll TOTP 2FA
-              </Button>
+              <Button size="sm" onClick={startTotpEnroll}>{t("Enroll TOTP 2FA")}</Button>
             )}
           </div>
         </Card>
@@ -239,37 +234,33 @@ export function SecurityPage({
         {currentAdmin.role === "super_admin" && (
           <Card className="lg:col-span-7 p-5 space-y-3 hover-lift">
             <div className="flex items-center gap-2 text-sm font-medium">
-              <UserPlus className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-              Create Operator Account
-            </div>
+              <UserPlus className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("Create Operator Account")}</div>
             <form onSubmit={handleCreateAdmin} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <Input
                   required
                   value={newUser}
                   onChange={(e) => setNewUser(e.target.value)}
-                  placeholder="Username"
+                  placeholder={t("Username")}
                 />
                 <AppSelect
                   value={newRole}
                   onValueChange={(v) => setNewRole(v as AdminRole)}
                   options={[
-                    { value: "read_only", label: "Read Only" },
-                    { value: "reseller", label: "Reseller" },
-                    { value: "admin", label: "Admin" },
-                    { value: "super_admin", label: "Super Admin" },
+                    { value: "read_only", label: t("Read Only") },
+                    { value: "reseller", label: t("Reseller") },
+                    { value: "admin", label: t("Admin") },
+                    { value: "super_admin", label: t("Super Admin") },
                   ]}
                 />
               </div>
               <PasswordStrengthInput
                 value={newPass}
                 onChange={setNewPass}
-                placeholder="Password (min 8 characters)"
+                placeholder={t("Password (min 8 characters)")}
                 showStrength
               />
-              <Button size="sm" type="submit">
-                Create Account
-              </Button>
+              <Button size="sm" type="submit">{t("Create Account")}</Button>
             </form>
           </Card>
         )}
@@ -277,16 +268,16 @@ export function SecurityPage({
 
       <motion.div variants={STAGGER_ITEM}>
         <Card className="p-5 space-y-3">
-          <div className="text-sm font-medium">Operator Accounts</div>
+          <div className="text-sm font-medium">{t("Operator Accounts")}</div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-start">
               <thead className="text-[#6E6E6E] border-b border-[#6E6E6E]/25">
                 <tr>
-                  <th className="py-2 text-start font-medium">Username</th>
-                  <th className="py-2 text-start font-medium">Role</th>
+                  <th className="py-2 text-start font-medium">{t("Username")}</th>
+                  <th className="py-2 text-start font-medium">{t("Role")}</th>
                   <th className="py-2 text-start font-medium">2FA</th>
-                  <th className="py-2 text-start font-medium">Last login</th>
-                  <th className="py-2 text-end font-medium">Actions</th>
+                  <th className="py-2 text-start font-medium">{t("Last login")}</th>
+                  <th className="py-2 text-end font-medium">{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody ref={adminRowsRef} className="divide-y divide-[#6E6E6E]/20">
@@ -308,7 +299,7 @@ export function SecurityPage({
                           size="icon"
                           variant="ghost"
                           onClick={() => handleDeleteAdmin(adm.id)}
-                          title="Delete admin"
+                          title={t("Delete admin")}
                         >
                           <Trash2 className="h-3.5 w-3.5 text-[#F08700]" strokeWidth={1.75} />
                         </Button>
@@ -326,14 +317,12 @@ export function SecurityPage({
         <Card className="p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm font-medium">
-              <Fingerprint className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-              WebAuthn Passkeys
-            </div>
+              <Fingerprint className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />{t("WebAuthn Passkeys")}</div>
             <div className="flex items-center gap-2">
               <Input
                 value={passkeyLabel}
                 onChange={(e) => setPasskeyLabel(e.target.value)}
-                placeholder="Passkey Label"
+                placeholder={t("Passkey Label")}
                 className="h-8 w-48 text-xs"
               />
               <Button size="sm" onClick={handleRegisterPasskey} disabled={registeringPasskey}>
@@ -342,9 +331,7 @@ export function SecurityPage({
             </div>
           </div>
           {(passkeys ?? []).length === 0 ? (
-            <div className="text-xs text-[#6E6E6E]">
-              No passkeys registered for this account yet.
-            </div>
+            <div className="text-xs text-[#6E6E6E]">{t("No passkeys registered for this account yet.")}</div>
           ) : (
             <div className="space-y-2">
               {(passkeys ?? []).map((pk) => (
@@ -379,14 +366,14 @@ export function SecurityPage({
 
       <motion.div variants={STAGGER_ITEM}>
         <Card className="p-5 space-y-3">
-          <div className="text-sm font-medium">Recent Audit Logs</div>
+          <div className="text-sm font-medium">{t("Recent Audit Logs")}</div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="text-[#6E6E6E] border-b border-[#6E6E6E]/25">
                 <tr>
-                  <th className="py-2 text-start font-medium">Timestamp</th>
-                  <th className="py-2 text-start font-medium">Actor</th>
-                  <th className="py-2 text-start font-medium">Action</th>
+                  <th className="py-2 text-start font-medium">{t("Timestamp")}</th>
+                  <th className="py-2 text-start font-medium">{t("Actor")}</th>
+                  <th className="py-2 text-start font-medium">{t("Action")}</th>
                   <th className="py-2 text-start font-medium">IP</th>
                 </tr>
               </thead>
@@ -411,14 +398,14 @@ export function SecurityPage({
         <Drawer.Portal>
           <Drawer.Overlay className="fixed inset-0 bg-[#161616]/80 backdrop-blur-sm z-40" />
           <Drawer.Content className="fixed top-0 bottom-0 end-0 w-full max-w-md bg-[#242424] border-s border-[#6E6E6E]/35 p-6 z-50 flex flex-col gap-4 overflow-y-auto text-[#FDFDFD]">
-            <Drawer.Title className="text-base font-semibold">Enroll TOTP 2FA</Drawer.Title>
+            <Drawer.Title className="text-base font-semibold">{t("Enroll TOTP 2FA")}</Drawer.Title>
             {totpEnrollment && (
               <>
                 <CopyableField label="Base32 secret" value={totpEnrollment.secret_base32} />
                 <CopyableField label="otpauth URI" value={totpEnrollment.otpauth_uri} />
                 <div className="space-y-1.5">
-                  <div className="text-xs font-medium text-[#FDFDFD]/75">Recovery codes</div>
-                  <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-[#6E6E6E]/35 bg-[#161616] p-3 font-mono text-xs text-[#FDFDFD]">
+                  <div className="text-xs font-medium text-[#FDFDFD]/75">{t("Recovery codes")}</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-lg border border-[#6E6E6E]/35 bg-[#161616] p-3 font-mono text-xs text-[#FDFDFD]">
                     {totpEnrollment.recovery_codes.map((code) => (
                       <div key={code}>{code}</div>
                     ))}
@@ -429,12 +416,10 @@ export function SecurityPage({
                     required
                     value={verifyCode}
                     onChange={(e) => setVerifyCode(e.target.value)}
-                    placeholder="Enter 6-digit code to activate"
+                    placeholder={t("Enter 6-digit code to activate")}
                     className="font-mono tracking-widest"
                   />
-                  <Button type="submit" className="w-full">
-                    Verify And Enable 2FA
-                  </Button>
+                  <Button type="submit" className="w-full">{t("Verify And Enable 2FA")}</Button>
                 </form>
               </>
             )}
