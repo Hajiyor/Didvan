@@ -615,6 +615,8 @@ export interface UserRecord {
   sub_token: string;
   reset_strategy: string;
   owner_admin_id: string | null;
+  online?: boolean;
+  active_connections?: number;
   created_at: string;
   updated_at: string;
 }
@@ -652,8 +654,18 @@ export interface NodeRecord {
   active_connections?: number;
   cpu_percent?: number;
   memory_used_bytes?: number;
+  traffic_up_bytes?: number;
+  traffic_down_bytes?: number;
   last_seen_at: string | null;
   created_at: string;
+}
+
+export interface TrafficSummaryResponse {
+  total_up_bytes: number;
+  total_down_bytes: number;
+  total_bytes: number;
+  online_users: number;
+  active_connections: number;
 }
 
 export interface RouteTraceResponse {
@@ -749,6 +761,7 @@ export const opsApi = {
     apiFetch<TrafficRollupPoint[]>(
       `/traffic/rollups?entity_type=${encodeURIComponent(entityType)}&resolution=${encodeURIComponent(resolution)}&limit=${limit}`,
     ),
+  trafficSummary: () => apiFetch<TrafficSummaryResponse>("/traffic/summary"),
   applyFirewall: () =>
     apiFetch<FirewallApplyResponse>("/firewall/apply", { method: "POST" }),
 

@@ -23,6 +23,11 @@ export function OverviewPage({
 }) {
   const { t } = useI18n();
   const [actionError, setActionError] = useState<string | null>(null);
+  const { data: trafficSummary } = useQuery({
+    queryKey: ["traffic-summary"],
+    queryFn: opsApi.trafficSummary,
+    refetchInterval: 10_000,
+  });
   const { data: status, refetch } = useQuery({
     queryKey: ["zurvan-status"],
     queryFn: api.zurvanStatus,
@@ -122,11 +127,17 @@ export function OverviewPage({
             <Badge tone={stateTone}>{t(`status.${status?.supervisor_state ?? "checking"}`)}</Badge>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2 border-y border-[#6E6E6E]/25">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 py-2 border-y border-[#6E6E6E]/25">
             <div>
               <div className="text-xs text-[#6E6E6E]">{t("overview.activeSessions")}</div>
               <div className="text-2xl font-semibold font-mono tabular-nums text-[#FDFDFD] mt-1">
                 <NumberFlow value={activeConns} />
+              </div>
+            </div>
+            <div>
+              <div className="text-xs text-[#6E6E6E]">{t("overview.onlineClients")}</div>
+              <div className="text-2xl font-semibold font-mono tabular-nums text-emerald-400 mt-1">
+                <NumberFlow value={trafficSummary?.online_users ?? 0} />
               </div>
             </div>
             <div>
@@ -136,6 +147,17 @@ export function OverviewPage({
               </div>
             </div>
           </div>
+          {trafficSummary && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <span className="text-[#FDFDFD]/90">
+                {t("overview.totalTraffic")}: <strong>{formatBytes(trafficSummary.total_bytes)}</strong>
+              </span>
+              <span className="flex items-center gap-3">
+                <span className="text-[#007BB5]">↓ {formatBytes(trafficSummary.total_down_bytes)}</span>
+                <span className="text-[#F08700]">↑ {formatBytes(trafficSummary.total_up_bytes)}</span>
+              </span>
+            </div>
+          )}
 
           <div className="flex items-center justify-between text-xs font-mono text-[#6E6E6E]">
             <span className="truncate">{status?.binary_path ?? "zurvan"}</span>

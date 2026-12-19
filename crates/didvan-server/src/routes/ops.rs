@@ -15,7 +15,7 @@ use didvan_shared::{
     CreateNotificationChannelRequest, CreatePlanPresetRequest, CreateUserRequest,
     FirewallApplyResponse, FirewallBanRecord, NftablesPreviewResponse, NodeRecord,
     NotificationChannelView, PlanPresetRecord, ResellerQuotaView, RouteTraceRequest,
-    RouteTraceResponse, TrafficRollupPoint, UpdateUserRequest, UpsertResellerQuotaRequest,
+    RouteTraceResponse, TrafficRollupPoint, TrafficSummaryResponse, UpdateUserRequest, UpsertResellerQuotaRequest,
     UserRecord,
 };
 use serde::Deserialize;
@@ -42,11 +42,18 @@ pub async fn list_users(
     auth: AuthContext,
 ) -> Result<Json<Vec<UserRecord>>, ApiError> {
     auth.require_role(AdminRole::Reseller)?;
-    let users = if auth.admin.role == AdminRole::Reseller {
+    let mut users = if auth.admin.role == AdminRole::Reseller {
         state.db.list_users_by_owner(auth.admin.id).await?
     } else {
         state.db.list_users().await?
     };
+    let online_map = state.online_users_snapshot();
+    for u in &mut users {
+        if let Some(&conns) = online_map.get(&u.username) {
+            u.online = conns > 0;
+            u.active_connections = conns;
+        }
+    }
     Ok(Json(users))
 }
 
@@ -499,6 +506,7 @@ pub async fn agent_heartbeat(
     if !updated {
         return Err(ApiError::NotFound("node not registered".to_owned()));
     }
+    state.update_node_online_users(&req.node_name, req.online_users);
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -508,7 +516,11 @@ pub async fn agent_traffic_report(
     Json(req): Json<AgentTrafficReportRequest>,
 ) -> Result<StatusCode, ApiError> {
     auth.require_role(AdminRole::Admin)?;
+    let mut node_up: u64 = 0;
+    let mut node_down: u64 = 0;
     for item in req.users {
+        node_up = node_up.saturating_add(item.bytes_up);
+        node_down = node_down.saturating_add(item.bytes_down);
         if item.bytes_up == 0 && item.bytes_down == 0 {
             continue;
         }
@@ -531,6 +543,12 @@ pub async fn agent_traffic_report(
                 ),
             );
         }
+    }
+    if node_up > 0 || node_down > 0 {
+        let _ = state
+            .db
+            .record_node_traffic_delta(&req.node_name, node_up, node_down)
+            .await;
     }
     for item in req.inbounds {
         if item.bytes_up == 0 && item.bytes_down == 0 {
@@ -860,6 +878,23 @@ pub async fn traffic_rollups(
         .query_traffic_rollups(entity_type, resolution, limit)
         .await?;
     Ok(Json(points))
+}
+
+pub async fn traffic_summary(
+    State(state): State<AppState>,
+    _auth: AuthContext,
+) -> Result<Json<TrafficSummaryResponse>, ApiError> {
+    let (total_up_bytes, total_down_bytes) = state.db.total_traffic_summary().await?;
+    let online_map = state.online_users_snapshot();
+    let online_users = online_map.len();
+    let active_connections: usize = online_map.values().map(|&c| c as usize).sum();
+    Ok(Json(TrafficSummaryResponse {
+        total_up_bytes,
+        total_down_bytes,
+        total_bytes: total_up_bytes.saturating_add(total_down_bytes),
+        online_users,
+        active_connections,
+    }))
 }
 
 pub async fn agent_sync(
