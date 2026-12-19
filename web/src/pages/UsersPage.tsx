@@ -28,7 +28,8 @@ import { useI18n } from "@/lib/i18n";
 import { EASE_OUT, SPRING_RAIL, STAGGER_CONTAINER, STAGGER_ITEM } from "@/lib/motion";
 import { copyToClipboard, formatBytes, formatLabel } from "@/lib/utils";
 
-const STATUS_TABS = ["all", "active", "on_hold", "limited", "expired", "disabled"] as const;
+const STATUS_TABS = ["all", "online", "active", "on_hold", "limited", "expired", "disabled"] as const;
+const PAGE_SIZE_OPTIONS = [25, 50, 100, 0] as const;
 
 function defaultDateInDays(days: number): string {
   const dt = new Date(Date.now() + days * 86_400_000);
@@ -39,6 +40,12 @@ export function UsersPage() {
   const { data: users, refetch } = useQuery({
     queryKey: ["users"],
     queryFn: opsApi.listUsers,
+    refetchInterval: 10_000,
+  });
+  const { data: trafficSummary } = useQuery({
+    queryKey: ["traffic-summary"],
+    queryFn: opsApi.trafficSummary,
+    refetchInterval: 10_000,
   });
   const { data: presets } = useQuery({
     queryKey: ["presets"],
@@ -54,7 +61,23 @@ export function UsersPage() {
   });
   const { t } = useI18n();
   const [page, setPage] = useState(1);
-  const pageSize = 25;
+  const [pageSize, setPageSize] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem("didvan_users_page_size"));
+      return saved === 25 || saved === 50 || saved === 100 || saved === 0 ? saved : 25;
+    } catch {
+      return 25;
+    }
+  });
+  const handlePageSizeChange = (val: number) => {
+    setPageSize(val);
+    setPage(1);
+    try {
+      localStorage.setItem("didvan_users_page_size", String(val));
+    } catch {
+      // ignore storage errors
+    }
+  };
   const [togglingStatusIds, setTogglingStatusIds] = useState<Record<string, boolean>>({});
 
   const handleToggleUserStatus = async (u: UserRecord) => {
@@ -153,21 +176,48 @@ export function UsersPage() {
   const [resetStrategy, setResetStrategy] = useState("monthly");
   const [chosenInbounds, setChosenInbounds] = useState<Set<string>>(new Set());
 
+  const userStats = useMemo(() => {
+    const list = users ?? [];
+    let online = 0;
+    let active = 0;
+    let onHold = 0;
+    let expired = 0;
+    let disabled = 0;
+    let limited = 0;
+    let usedTotal = 0;
+    for (const u of list) {
+      if (u.online) online += 1;
+      if (u.status === "active") active += 1;
+      else if (u.status === "on_hold") onHold += 1;
+      else if (u.status === "expired") expired += 1;
+      else if (u.status === "disabled") disabled += 1;
+      else if (u.status === "limited") limited += 1;
+      usedTotal += u.traffic_used_bytes || 0;
+    }
+    return { total: list.length, online, active, onHold, expired, disabled, limited, usedTotal };
+  }, [users]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (users ?? []).filter((u) => {
-      if (statusFilter !== "all" && u.status !== statusFilter) return false;
+      if (statusFilter === "online") {
+        if (!u.online) return false;
+      } else if (statusFilter !== "all" && u.status !== statusFilter) {
+        return false;
+      }
       if (q && !u.username.toLowerCase().includes(q)) return false;
       return true;
     });
   }, [users, statusFilter, search]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const effectivePageSize = pageSize === 0 ? Math.max(1, filtered.length) : pageSize;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / effectivePageSize));
   const safePage = Math.min(page, totalPages);
   const paginated = useMemo(() => {
+    if (pageSize === 0) return filtered;
     const start = (safePage - 1) * pageSize;
     return filtered.slice(start, start + pageSize);
-  }, [filtered, safePage]);
+  }, [filtered, safePage, pageSize]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -281,6 +331,72 @@ export function UsersPage() {
 
       <InlineAlert message={errorMsg} onDismiss={() => setErrorMsg(null)} />
 
+      <motion.div variants={STAGGER_ITEM} className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+        <button
+          type="button"
+          onClick={() => { setStatusFilter("all"); setPage(1); }}
+          className="text-start rounded-lg border border-[#6E6E6E]/25 bg-[#161616] px-3 py-2.5 hover:border-[#007BB5]/60 transition-colors cursor-pointer"
+        >
+          <div className="text-[11px] text-[#6E6E6E]">{t("users.totalClients")}</div>
+          <div className="text-lg font-semibold font-mono tabular-nums text-[#FDFDFD] mt-0.5">{userStats.total}</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => { setStatusFilter("online"); setPage(1); }}
+          className="text-start rounded-lg border border-[#6E6E6E]/25 bg-[#161616] px-3 py-2.5 hover:border-emerald-500/60 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-1.5 text-[11px] text-[#6E6E6E]">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            {t("users.onlineNow")}
+          </div>
+          <div className="text-lg font-semibold font-mono tabular-nums text-emerald-400 mt-0.5">{userStats.online}</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => { setStatusFilter("active"); setPage(1); }}
+          className="text-start rounded-lg border border-[#6E6E6E]/25 bg-[#161616] px-3 py-2.5 hover:border-[#007BB5]/60 transition-colors cursor-pointer"
+        >
+          <div className="text-[11px] text-[#6E6E6E]">{t("status.active")}</div>
+          <div className="text-lg font-semibold font-mono tabular-nums text-[#007BB5] mt-0.5">{userStats.active}</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => { setStatusFilter("on_hold"); setPage(1); }}
+          className="text-start rounded-lg border border-[#6E6E6E]/25 bg-[#161616] px-3 py-2.5 hover:border-[#6E6E6E]/60 transition-colors cursor-pointer"
+        >
+          <div className="text-[11px] text-[#6E6E6E]">{t("status.on_hold")}</div>
+          <div className="text-lg font-semibold font-mono tabular-nums text-[#FDFDFD]/85 mt-0.5">{userStats.onHold}</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => { setStatusFilter("expired"); setPage(1); }}
+          className="text-start rounded-lg border border-[#6E6E6E]/25 bg-[#161616] px-3 py-2.5 hover:border-[#F08700]/60 transition-colors cursor-pointer"
+        >
+          <div className="text-[11px] text-[#6E6E6E]">{t("status.expired")}</div>
+          <div className="text-lg font-semibold font-mono tabular-nums text-[#F08700] mt-0.5">{userStats.expired}</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => { setStatusFilter("disabled"); setPage(1); }}
+          className="text-start rounded-lg border border-[#6E6E6E]/25 bg-[#161616] px-3 py-2.5 hover:border-[#F08700]/60 transition-colors cursor-pointer"
+        >
+          <div className="text-[11px] text-[#6E6E6E]">{t("status.disabled")} / {t("status.limited")}</div>
+          <div className="text-lg font-semibold font-mono tabular-nums text-[#FDFDFD]/75 mt-0.5">{userStats.disabled + userStats.limited}</div>
+        </button>
+        <div className="col-span-2 sm:col-span-2 lg:col-span-1 rounded-lg border border-[#6E6E6E]/25 bg-[#161616] px-3 py-2.5">
+          <div className="text-[11px] text-[#6E6E6E]">{t("users.totalTraffic")}</div>
+          <div className="text-sm font-semibold font-mono tabular-nums text-[#FDFDFD] mt-0.5">
+            {formatBytes(trafficSummary?.total_bytes ?? userStats.usedTotal)}
+          </div>
+          {trafficSummary && (
+            <div className="flex items-center gap-2 text-[10px] font-mono mt-0.5">
+              <span className="text-[#007BB5]">↓{formatBytes(trafficSummary.total_down_bytes)}</span>
+              <span className="text-[#F08700]">↑{formatBytes(trafficSummary.total_up_bytes)}</span>
+            </div>
+          )}
+        </div>
+      </motion.div>
+
       <motion.div variants={STAGGER_ITEM} className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex flex-wrap rounded-lg border border-[#6E6E6E]/30 bg-[#161616] p-1">
           {STATUS_TABS.map((st) => {
@@ -383,7 +499,18 @@ export function UsersPage() {
                           className="h-4 w-4 shrink-0 rounded border border-[#6E6E6E]/50 bg-[#1D1D1D] accent-[#007BB5] cursor-pointer"
                         />
                         <div className="min-w-0">
-                          <div className="font-medium text-sm text-[#FDFDFD] truncate">{u.username}</div>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              title={u.online ? `${t("users.onlineNow")} (${u.active_connections ?? 1})` : t("users.offline")}
+                              className={`h-2 w-2 shrink-0 rounded-full ${u.online ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" : "bg-[#6E6E6E]/40"}`}
+                            />
+                            <span className="font-medium text-sm text-[#FDFDFD] truncate">{u.username}</span>
+                            {u.online && (u.active_connections ?? 0) > 0 && (
+                              <span className="text-[10px] font-mono text-emerald-400/90 shrink-0">
+                                {u.active_connections}
+                              </span>
+                            )}
+                          </div>
                           {u.email && <div className="text-[11px] text-[#6E6E6E] truncate">{u.email}</div>}
                         </div>
                       </div>
@@ -508,7 +635,18 @@ export function UsersPage() {
                         />
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
-                        <div className="font-medium text-[#FDFDFD]">{u.username}</div>
+                        <div className="flex items-center gap-2">
+                          <span
+                            title={u.online ? `${t("users.onlineNow")} (${u.active_connections ?? 1})` : t("users.offline")}
+                            className={`h-2 w-2 shrink-0 rounded-full ${u.online ? "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" : "bg-[#6E6E6E]/40"}`}
+                          />
+                          <span className="font-medium text-[#FDFDFD]">{u.username}</span>
+                          {u.online && (u.active_connections ?? 0) > 0 && (
+                            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-mono text-emerald-400">
+                              {u.active_connections}
+                            </span>
+                          )}
+                        </div>
                         {u.email && <div className="text-[11px] text-[#6E6E6E]">{u.email}</div>}
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
@@ -578,32 +716,53 @@ export function UsersPage() {
             </tbody>
           </table>
           </div>
-          {filtered.length > pageSize && (
+          {filtered.length > 0 && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#6E6E6E]/25 pt-3 text-xs text-[#6E6E6E]">
-              <span className="font-mono">
-                {t("users.showing")} {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} {t("users.of")} {filtered.length}
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={safePage <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  {t("users.prev")}
-                </Button>
-                <span className="font-mono text-[#FDFDFD]">
-                  {t("users.page")} {safePage} {t("users.of")} {totalPages}
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-mono">
+                  {t("users.showing")} {pageSize === 0 ? 1 : (safePage - 1) * pageSize + 1}–{pageSize === 0 ? filtered.length : Math.min(safePage * pageSize, filtered.length)} {t("users.of")} {filtered.length}
                 </span>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  {t("users.next")}
-                </Button>
+                <div className="inline-flex items-center gap-1 rounded-md border border-[#6E6E6E]/30 bg-[#161616] p-0.5">
+                  <span className="px-1.5 text-[11px] text-[#6E6E6E]">{t("users.perPage")}:</span>
+                  {PAGE_SIZE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => handlePageSizeChange(opt)}
+                      className={`rounded px-2 py-0.5 text-[11px] font-mono cursor-pointer border-0 transition-colors ${
+                        pageSize === opt
+                          ? "bg-[#007BB5] text-[#FDFDFD]"
+                          : "bg-transparent text-[#FDFDFD]/70 hover:text-[#FDFDFD]"
+                      }`}
+                    >
+                      {opt === 0 ? t("users.allRows") : opt}
+                    </button>
+                  ))}
+                </div>
               </div>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={safePage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  >
+                    {t("users.prev")}
+                  </Button>
+                  <span className="font-mono text-[#FDFDFD]">
+                    {t("users.page")} {safePage} {t("users.of")} {totalPages}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  >
+                    {t("users.next")}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </Card>

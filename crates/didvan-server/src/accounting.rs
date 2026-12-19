@@ -149,14 +149,33 @@ async fn enforce_ip_limits(db: &Database, zurvan: &ZurvanBridge, events: &EventB
 }
 
 #[allow(clippy::too_many_lines)]
-pub fn spawn_accounting_task(db: Database, zurvan: ZurvanBridge, events: EventBus) {
+pub fn spawn_accounting_task(
+    db: Database,
+    zurvan: ZurvanBridge,
+    events: EventBus,
+    online_users_by_node: std::sync::Arc<
+        dashmap::DashMap<String, (std::time::Instant, std::collections::BTreeMap<String, usize>)>,
+    >,
+) {
     tokio::spawn(async move {
         let mut interval = tokio::time::interval(Duration::from_secs(10));
         loop {
             interval.tick().await;
 
+            if let Ok(health) = zurvan.api.health().await {
+                let _ = db.touch_local_node_connections(health.active_connections).await;
+                online_users_by_node.insert(
+                    "local".to_owned(),
+                    (std::time::Instant::now(), health.online_users),
+                );
+            }
+
             if let Ok(stats) = zurvan.api.query_stats(true).await {
+                let mut local_up: u64 = 0;
+                let mut local_down: u64 = 0;
                 for item in stats.users {
+                    local_up = local_up.saturating_add(item.bytes_up);
+                    local_down = local_down.saturating_add(item.bytes_down);
                     if item.bytes_up == 0 && item.bytes_down == 0 {
                         continue;
                     }
@@ -175,6 +194,9 @@ pub fn spawn_accounting_task(db: Database, zurvan: ZurvanBridge, events: EventBu
                             format!("User '{}' reached traffic cap and was suspended", item.name),
                         );
                     }
+                }
+                if local_up > 0 || local_down > 0 {
+                    let _ = db.record_local_node_traffic_delta(local_up, local_down).await;
                 }
                 let mut inbound_disabled = false;
                 for item in stats.inbounds {

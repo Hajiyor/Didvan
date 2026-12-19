@@ -24,6 +24,7 @@ pub struct AppState {
     pub listen_port: u16,
     pub acme_challenges: Arc<DashMap<String, String>>,
     pub passkey_challenges: Arc<DashMap<String, (Option<Uuid>, Instant)>>,
+    pub online_users_by_node: Arc<DashMap<String, (Instant, std::collections::BTreeMap<String, usize>)>>,
 }
 
 impl AppState {
@@ -49,7 +50,34 @@ impl AppState {
             listen_port: 8443,
             acme_challenges: Arc::new(DashMap::new()),
             passkey_challenges: Arc::new(DashMap::new()),
+            online_users_by_node: Arc::new(DashMap::new()),
         }
+    }
+
+    pub fn update_node_online_users(
+        &self,
+        node_name: &str,
+        users: std::collections::BTreeMap<String, usize>,
+    ) {
+        self.online_users_by_node
+            .insert(node_name.to_owned(), (Instant::now(), users));
+    }
+
+    pub fn online_users_snapshot(&self) -> std::collections::BTreeMap<String, u32> {
+        let now = Instant::now();
+        let mut merged = std::collections::BTreeMap::new();
+        for entry in self.online_users_by_node.iter() {
+            let (ts, map) = entry.value();
+            if now.duration_since(*ts) <= Duration::from_secs(60) {
+                for (uname, count) in map {
+                    if *count > 0 {
+                        *merged.entry(uname.clone()).or_insert(0_u32) +=
+                            u32::try_from(*count).unwrap_or(u32::MAX);
+                    }
+                }
+            }
+        }
+        merged
     }
 
     #[must_use]

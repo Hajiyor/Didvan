@@ -227,16 +227,24 @@ export function NodesPage() {
                           </span>
                         )}
                       </div>
-                      {!n.is_local &&
-                        ((n.cpu_percent ?? 0) > 0 ||
-                          (n.memory_used_bytes ?? 0) > 0 ||
-                          (n.active_connections ?? 0) > 0) && (
-                          <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-[#6E6E6E]">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-[#6E6E6E] pt-0.5">
+                        {!n.is_local && ((n.cpu_percent ?? 0) > 0 || (n.memory_used_bytes ?? 0) > 0) && (
+                          <>
                             <span>CPU {(n.cpu_percent ?? 0).toFixed(1)}%</span>
                             <span>RAM {formatBytes(n.memory_used_bytes ?? 0)}</span>
-                            <span>{n.active_connections ?? 0} Conns</span>
-                          </div>
+                          </>
                         )}
+                        <span>{n.active_connections ?? 0} Conns</span>
+                        <span className="text-[#007BB5]">
+                          ↓ {formatBytes(n.traffic_down_bytes ?? 0)}
+                        </span>
+                        <span className="text-[#F08700]">
+                          ↑ {formatBytes(n.traffic_up_bytes ?? 0)}
+                        </span>
+                        <span className="text-[#FDFDFD]/85">
+                          {t("nodes.traffic")}: {formatBytes((n.traffic_down_bytes ?? 0) + (n.traffic_up_bytes ?? 0))}
+                        </span>
+                      </div>
                     </div>
                   </div>
                   {!n.is_local && (

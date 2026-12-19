@@ -291,12 +291,12 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-[100dvh] flex bg-[#1D1D1D] text-[#FDFDFD]">
+    <div className="h-[100dvh] overflow-hidden flex bg-[#1D1D1D] text-[#FDFDFD]">
       <motion.aside
         initial={false}
         animate={{ width: collapsed ? 72 : 256 }}
         transition={{ duration: 0.22, ease: EASE_OUT }}
-        className="hidden md:flex sticky top-0 h-[100dvh] shrink-0 border-e border-[#6E6E6E]/25 bg-[#161616] flex-col overflow-hidden"
+        className="hidden md:flex h-full shrink-0 border-e border-[#6E6E6E]/25 bg-[#161616] flex-col overflow-hidden"
       >
         <div
           className={cn(
@@ -387,7 +387,7 @@ export function AppShell({
         )}
       </AnimatePresence>
 
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-y-auto">
         <header className="h-14 border-b border-[#6E6E6E]/25 bg-[#1D1D1D] px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20">
           <div className="flex items-center gap-2.5">
             <Button

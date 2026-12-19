@@ -83,6 +83,8 @@ impl Database {
             sub_token: sub_token.to_owned(),
             reset_strategy: reset_strategy.to_owned(),
             owner_admin_id,
+            online: false,
+            active_connections: 0,
             created_at: now,
             updated_at: now,
         })
@@ -811,7 +813,8 @@ impl Database {
         let _ = self.ensure_local_node().await?;
         let rows = sqlx::query(
             "SELECT id, name, address, api_port, is_local, status, tags_json, country_code, \
-             lat, lon, active_connections, cpu_percent, memory_used_bytes, last_seen_at, created_at \
+             lat, lon, active_connections, cpu_percent, memory_used_bytes, \
+             traffic_up_bytes, traffic_down_bytes, last_seen_at, created_at \
              FROM nodes ORDER BY is_local DESC, created_at ASC",
         )
         .fetch_all(self.pool())
@@ -853,6 +856,8 @@ impl Database {
             active_connections: 0,
             cpu_percent: 0.0,
             memory_used_bytes: 0,
+            traffic_up_bytes: 0,
+            traffic_down_bytes: 0,
             last_seen_at: None,
             created_at: now,
         })
@@ -880,6 +885,72 @@ impl Database {
         .execute(self.pool())
         .await?;
         Ok(res.rows_affected() > 0)
+    }
+
+    pub async fn touch_local_node_connections(&self, active_connections: usize) -> Result<(), DbError> {
+        let now = Utc::now().to_rfc3339();
+        let conn_i = i64::try_from(active_connections).unwrap_or(0);
+        sqlx::query(
+            "UPDATE nodes SET status = 'online', active_connections = ?1, last_seen_at = ?2 WHERE is_local = 1",
+        )
+        .bind(conn_i)
+        .bind(&now)
+        .execute(self.pool())
+        .await?;
+        Ok(())
+    }
+
+    pub async fn record_node_traffic_delta(
+        &self,
+        node_name: &str,
+        bytes_up: u64,
+        bytes_down: u64,
+    ) -> Result<(), DbError> {
+        if bytes_up == 0 && bytes_down == 0 {
+            return Ok(());
+        }
+        let up_i = i64::try_from(bytes_up).unwrap_or(i64::MAX);
+        let down_i = i64::try_from(bytes_down).unwrap_or(i64::MAX);
+        sqlx::query(
+            "UPDATE nodes SET traffic_up_bytes = traffic_up_bytes + ?1, traffic_down_bytes = traffic_down_bytes + ?2 WHERE name = ?3",
+        )
+        .bind(up_i)
+        .bind(down_i)
+        .bind(node_name)
+        .execute(self.pool())
+        .await?;
+        Ok(())
+    }
+
+    pub async fn record_local_node_traffic_delta(
+        &self,
+        bytes_up: u64,
+        bytes_down: u64,
+    ) -> Result<(), DbError> {
+        if bytes_up == 0 && bytes_down == 0 {
+            return Ok(());
+        }
+        let up_i = i64::try_from(bytes_up).unwrap_or(i64::MAX);
+        let down_i = i64::try_from(bytes_down).unwrap_or(i64::MAX);
+        sqlx::query(
+            "UPDATE nodes SET traffic_up_bytes = traffic_up_bytes + ?1, traffic_down_bytes = traffic_down_bytes + ?2 WHERE is_local = 1",
+        )
+        .bind(up_i)
+        .bind(down_i)
+        .execute(self.pool())
+        .await?;
+        Ok(())
+    }
+
+    pub async fn total_traffic_summary(&self) -> Result<(u64, u64), DbError> {
+        let row = sqlx::query(
+            "SELECT COALESCE(SUM(bytes_up), 0) AS up_sum, COALESCE(SUM(bytes_down), 0) AS down_sum              FROM traffic_rollups WHERE entity_type = 'user' AND resolution = 'daily'",
+        )
+        .fetch_one(self.pool())
+        .await?;
+        let up_i: i64 = row.try_get("up_sum").unwrap_or(0);
+        let down_i: i64 = row.try_get("down_sum").unwrap_or(0);
+        Ok((u64::try_from(up_i).unwrap_or(0), u64::try_from(down_i).unwrap_or(0)))
     }
 
     pub async fn mark_stale_nodes_offline(&self, threshold_secs: i64) -> Result<Vec<String>, DbError> {
@@ -1019,6 +1090,8 @@ fn parse_user_row(row: &sqlx::sqlite::SqliteRow) -> Result<UserRecord, DbError> 
         sub_token: row.try_get("sub_token")?,
         reset_strategy: row.try_get("reset_strategy")?,
         owner_admin_id: owner_str.as_deref().map(parse_uuid).transpose()?,
+        online: false,
+        active_connections: 0,
         created_at: parse_dt(&created_str)?,
         updated_at: parse_dt(&updated_str)?,
     })
@@ -1076,6 +1149,8 @@ fn parse_node_row(row: &sqlx::sqlite::SqliteRow) -> Result<NodeRecord, DbError> 
     let conn_i: i64 = row.try_get("active_connections").unwrap_or(0);
     let cpu_f: f64 = row.try_get("cpu_percent").unwrap_or(0.0);
     let mem_i: i64 = row.try_get("memory_used_bytes").unwrap_or(0);
+    let up_i: i64 = row.try_get("traffic_up_bytes").unwrap_or(0);
+    let down_i: i64 = row.try_get("traffic_down_bytes").unwrap_or(0);
     Ok(NodeRecord {
         id: parse_uuid(&id_str)?,
         name: row.try_get("name")?,
@@ -1090,6 +1165,8 @@ fn parse_node_row(row: &sqlx::sqlite::SqliteRow) -> Result<NodeRecord, DbError> 
         active_connections: usize::try_from(conn_i).unwrap_or(0),
         cpu_percent: cpu_f as f32,
         memory_used_bytes: u64::try_from(mem_i).unwrap_or(0),
+        traffic_up_bytes: u64::try_from(up_i).unwrap_or(0),
+        traffic_down_bytes: u64::try_from(down_i).unwrap_or(0),
         last_seen_at: seen_str.as_deref().map(parse_dt).transpose()?,
         created_at: parse_dt(&created_str)?,
     })

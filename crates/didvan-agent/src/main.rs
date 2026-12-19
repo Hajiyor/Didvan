@@ -60,15 +60,24 @@ async fn main() {
         sys.refresh_cpu_usage();
         sys.refresh_memory();
 
-        let active_connections = match client.get(&zurvan_health_url).send().await {
-            Ok(resp) if resp.status().is_success() => resp
-                .json::<serde_json::Value>()
-                .await
-                .ok()
-                .and_then(|v| v.get("active_connections")?.as_u64())
-                .and_then(|n| usize::try_from(n).ok())
-                .unwrap_or(0),
-            _ => 0,
+        let (active_connections, online_users) = match client.get(&zurvan_health_url).send().await {
+            Ok(resp) if resp.status().is_success() => {
+                if let Ok(v) = resp.json::<serde_json::Value>().await {
+                    let ac = v
+                        .get("active_connections")
+                        .and_then(|n| n.as_u64())
+                        .and_then(|n| usize::try_from(n).ok())
+                        .unwrap_or(0);
+                    let ou = v
+                        .get("online_users")
+                        .and_then(|m| serde_json::from_value::<std::collections::BTreeMap<String, usize>>(m.clone()).ok())
+                        .unwrap_or_default();
+                    (ac, ou)
+                } else {
+                    (0, std::collections::BTreeMap::new())
+                }
+            }
+            _ => (0, std::collections::BTreeMap::new()),
         };
 
         let payload = AgentHeartbeatRequest {
@@ -76,6 +85,7 @@ async fn main() {
             active_connections,
             cpu_percent: sys.global_cpu_usage(),
             memory_used_bytes: sys.used_memory(),
+            online_users,
         };
         let mut req = client.post(&heartbeat_url).json(&payload);
         if let Some(key) = args.api_key.as_deref().filter(|s| !s.trim().is_empty()) {

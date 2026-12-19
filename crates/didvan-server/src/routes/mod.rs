@@ -122,6 +122,7 @@ pub fn api_router() -> Router<AppState> {
         .route("/users/{id}/bindings", get(ops::user_inbound_bindings))
         .route("/users/bulk", post(ops::bulk_user_action))
         .route("/traffic/rollups", get(ops::traffic_rollups))
+        .route("/traffic/summary", get(ops::traffic_summary))
         .route("/presets", get(ops::list_presets).post(ops::create_preset))
         .route("/presets/{id}", delete(ops::delete_preset))
         .route(

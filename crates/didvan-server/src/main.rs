@@ -127,7 +127,6 @@ async fn main() {
 
     let events = EventBus::new(512);
     spawn_telemetry_tasks(events.clone(), zurvan.clone(), log_rx);
-    spawn_accounting_task(db.clone(), zurvan.clone(), events.clone());
 
     let zurvan_shutdown = zurvan.clone();
     spawn_zurvan_autostart(zurvan.clone());
@@ -135,13 +134,20 @@ async fn main() {
     let state = AppState::new(
         db.clone(),
         vault,
-        zurvan,
+        zurvan.clone(),
         events.clone(),
         args.panel_path,
         args.ip_allowlist,
         args.secure_cookies,
     )
     .with_listen(args.listen);
+
+    spawn_accounting_task(
+        db.clone(),
+        zurvan,
+        events.clone(),
+        state.online_users_by_node.clone(),
+    );
 
     spawn_notification_dispatcher(db.clone(), state.vault.clone(), events.clone());
     spawn_backup_scheduler(db, state.vault.clone(), events.clone());

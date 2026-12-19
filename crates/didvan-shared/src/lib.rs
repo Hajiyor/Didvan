@@ -154,6 +154,8 @@ pub struct ZurvanHealthInfo {
     pub active_connections: usize,
     pub dynamic_users: usize,
     pub generation: u64,
+    #[serde(default)]
+    pub online_users: std::collections::BTreeMap<String, usize>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -681,6 +683,10 @@ pub struct UserRecord {
     pub sub_token: String,
     pub reset_strategy: String,
     pub owner_admin_id: Option<Uuid>,
+    #[serde(default)]
+    pub online: bool,
+    #[serde(default)]
+    pub active_connections: u32,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -863,6 +869,10 @@ pub struct NodeRecord {
     pub cpu_percent: f32,
     #[serde(default)]
     pub memory_used_bytes: u64,
+    #[serde(default)]
+    pub traffic_up_bytes: u64,
+    #[serde(default)]
+    pub traffic_down_bytes: u64,
     pub last_seen_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
 }
@@ -886,6 +896,18 @@ pub struct AgentHeartbeatRequest {
     pub active_connections: usize,
     pub cpu_percent: f32,
     pub memory_used_bytes: u64,
+    #[serde(default)]
+    pub online_users: std::collections::BTreeMap<String, usize>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TrafficSummaryResponse {
+    pub total_up_bytes: u64,
+    pub total_down_bytes: u64,
+    pub total_bytes: u64,
+    pub online_users: usize,
+    pub active_connections: usize,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
