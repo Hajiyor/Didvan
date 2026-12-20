@@ -640,6 +640,15 @@ impl Database {
         .fetch_all(self.pool())
         .await?;
 
+        let user_rows = sqlx::query(
+            "SELECT ug.group_id, ug.user_id, u.traffic_used_bytes \
+             FROM user_groups ug \
+             INNER JOIN users u ON u.id = ug.user_id \
+             ORDER BY ug.user_id ASC",
+        )
+        .fetch_all(self.pool())
+        .await?;
+
         let mut members_by_group: std::collections::HashMap<String, Vec<Uuid>> =
             std::collections::HashMap::new();
         for mr in member_rows {
@@ -649,17 +658,33 @@ impl Database {
             members_by_group.entry(group_id).or_default().push(inbound_id);
         }
 
+        let mut users_by_group: std::collections::HashMap<String, (Vec<Uuid>, i64)> =
+            std::collections::HashMap::new();
+        for ur in user_rows {
+            let group_id: String = ur.try_get("group_id")?;
+            let user_id_str: String = ur.try_get("user_id")?;
+            let traffic: i64 = ur.try_get("traffic_used_bytes")?;
+            let entry = users_by_group.entry(group_id).or_insert_with(|| (Vec::new(), 0));
+            entry.0.push(parse_uuid(&user_id_str)?);
+            entry.1 += traffic;
+        }
+
         let mut out = Vec::with_capacity(rows.len());
         for row in rows {
             let id_str: String = row.try_get("id")?;
             let created_str: String = row.try_get("created_at")?;
             let updated_str: String = row.try_get("updated_at")?;
             let inbound_ids = members_by_group.remove(&id_str).unwrap_or_default();
+            let (user_ids, traffic_used_bytes) = users_by_group.remove(&id_str).unwrap_or_default();
+            let user_count = i64::try_from(user_ids.len()).unwrap_or(0);
             out.push(InboundGroupRecord {
                 id: parse_uuid(&id_str)?,
                 name: row.try_get("name")?,
                 description: row.try_get("description")?,
                 inbound_ids,
+                user_ids,
+                user_count,
+                traffic_used_bytes,
                 created_at: parse_dt(&created_str)?,
                 updated_at: parse_dt(&updated_str)?,
             });
@@ -708,6 +733,9 @@ impl Database {
             name,
             description,
             inbound_ids: unique_ids,
+            user_ids: Vec::new(),
+            user_count: 0,
+            traffic_used_bytes: 0,
             created_at: now,
             updated_at: now,
         })
@@ -770,6 +798,9 @@ impl Database {
             name,
             description,
             inbound_ids: unique_ids,
+            user_ids: Vec::new(),
+            user_count: 0,
+            traffic_used_bytes: 0,
             created_at,
             updated_at: now,
         }))

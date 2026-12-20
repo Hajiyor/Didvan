@@ -45,7 +45,7 @@ export function OutboundsPage() {
         settings_json: JSON.stringify(settings),
         is_default: isDefault,
       });
-      toast.success(`Outbound '${tag}' added`);
+      toast.success(t("Outbound '{tag}' added", { tag }));
       setTag("");
       void refetch();
     } catch (err) {
@@ -67,10 +67,10 @@ export function OutboundsPage() {
         }),
         is_default: false,
       });
-      toast.success("Cloudflare WARP outbound preset added");
+      toast.success(t("Cloudflare WARP outbound preset added"));
       void refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to add WARP preset");
+      toast.error(err instanceof Error ? err.message : t("Failed to add WARP preset"));
     }
   };
 
@@ -168,7 +168,7 @@ export function OutboundsPage() {
                   variant="ghost"
                   onClick={async () => {
                     await proxyApi.deleteOutbound(ob.id);
-                    toast.success(`Removed '${ob.tag}'`);
+                    toast.success(t("Removed '{tag}'", { tag: ob.tag }));
                     void refetch();
                   }}
                 >

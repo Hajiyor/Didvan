@@ -89,8 +89,8 @@ export function PanelSettingsPage() {
       setRestartNeeded(saved.restart_required);
       toast.success(
         saved.restart_required
-          ? "Settings saved — restart panel to apply bind/TLS changes"
-          : "Panel settings saved",
+          ? t("Settings saved — restart panel to apply bind/TLS changes")
+          : t("Panel settings saved"),
       );
       void refetch();
     } catch (err) {
@@ -117,7 +117,7 @@ export function PanelSettingsPage() {
       toast.success(res.message);
       void refetch();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Certificate issuance failed");
+      setErrorMsg(err instanceof Error ? err.message : t("Certificate issuance failed"));
     } finally {
       setIssuing(false);
     }
@@ -131,7 +131,7 @@ export function PanelSettingsPage() {
       toast.info(res.message);
       setRestartNeeded(false);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Restart request failed");
+      setErrorMsg(err instanceof Error ? err.message : t("Restart request failed"));
     } finally {
       setRestarting(false);
     }

@@ -7,6 +7,7 @@ import {
   Flame,
   Globe,
   KeyRound,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -58,6 +59,12 @@ const NAV_GROUPS: NavGroup[] = [
     path: "/inbounds",
     labelKey: "nav.inbounds",
     icon: Network,
+  },
+  {
+    id: "groups",
+    path: "/groups",
+    labelKey: "nav.groups",
+    icon: Layers,
   },
   {
     id: "clients",

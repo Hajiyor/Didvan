@@ -165,10 +165,10 @@ export function RoutingPage() {
         outbound_tag: ruleOutbound,
         is_enabled: true,
       });
-      toast.success("Routing rule added");
+      toast.success(t("Routing rule added"));
       void refetchRules();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Invalid rule or match JSON");
+      setErrorMsg(err instanceof Error ? err.message : t("Invalid rule or match JSON"));
     }
   };
 
@@ -183,10 +183,10 @@ export function RoutingPage() {
         format: "zrs",
         raw_rules: rsRaw,
       });
-      toast.success(`Compiled .zrs rule-set '${rsTag}'`);
+      toast.success(t("Compiled .zrs rule-set '{tag}'", { tag: rsTag }));
       void refetchRuleSets();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Rule-set compilation failed");
+      setErrorMsg(err instanceof Error ? err.message : t("Rule-set compilation failed"));
     }
   };
 
@@ -195,11 +195,11 @@ export function RoutingPage() {
     if (!activeDns) return;
     try {
       await proxyApi.updateDns(activeDns);
-      toast.success("Split-DNS and FakeIP settings saved");
+      toast.success(t("Split-DNS and FakeIP settings saved"));
       setDnsDraft(null);
       void refetchDns();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save DNS settings");
+      toast.error(err instanceof Error ? err.message : t("Failed to save DNS settings"));
     }
   };
 
@@ -343,7 +343,7 @@ export function RoutingPage() {
                       variant="ghost"
                       onClick={async () => {
                         await proxyApi.deleteRoutingRule(rl.id);
-                        toast.success("Rule deleted");
+                        toast.success(t("Rule deleted"));
                         void refetchRules();
                       }}
                     >
@@ -393,7 +393,7 @@ export function RoutingPage() {
                       variant="ghost"
                       onClick={async () => {
                         await proxyApi.deleteRuleSet(rs.id);
-                        toast.success("Rule-set removed");
+                        toast.success(t("Rule-set removed"));
                         void refetchRuleSets();
                       }}
                     >

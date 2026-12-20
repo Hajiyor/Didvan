@@ -27,6 +27,7 @@ import {
   type InboundRecord,
   type UpsertInboundRequest,
 } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 import { EASE_OUT, SPRING_RAIL } from "@/lib/motion";
 
 export const ALL_PROTOCOLS = [
@@ -308,6 +309,7 @@ export function InboundEditorModal({
   onClose,
   onSaved,
 }: InboundEditorModalProps) {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<MainTab>("basics");
   const [tabDir, setTabDir] = useState(1);
   const [advancedSubTab, setAdvancedSubTab] = useState<AdvancedSubTab>("all");
@@ -1048,9 +1050,9 @@ export function InboundEditorModal({
         setVlessDecryption(res.vless_decryption);
         setVlessEncryption(res.vless_encryption);
       }
-      toast.success("Generated VLESS encryption keypair");
+      toast.success(t("Generated VLESS encryption keypair"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Key generation failed");
+      toast.error(err instanceof Error ? err.message : t("Key generation failed"));
     } finally {
       setKeygenBusy(false);
     }
@@ -1075,9 +1077,9 @@ export function InboundEditorModal({
       if (res.x25519_private) setPrivateKey(res.x25519_private);
       if (res.x25519_public) setPublicKey(res.x25519_public);
       if (res.reality_short_id) setShortId(res.reality_short_id);
-      toast.success("Generated REALITY X25519 keypair and Short ID");
+      toast.success(t("Generated REALITY X25519 keypair and Short ID"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Key generation failed");
+      toast.error(err instanceof Error ? err.message : t("Key generation failed"));
     } finally {
       setKeygenBusy(false);
     }
@@ -1089,9 +1091,9 @@ export function InboundEditorModal({
       const res = await api.zurvanKeygenStructured("x25519");
       if (res.wg_private) setWgPrivateKey(res.wg_private);
       if (res.wg_public) setWgPublicKey(res.wg_public);
-      toast.success("Generated WireGuard keypair");
+      toast.success(t("Generated WireGuard keypair"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Key generation failed");
+      toast.error(err instanceof Error ? err.message : t("Key generation failed"));
     } finally {
       setKeygenBusy(false);
     }
@@ -1103,9 +1105,9 @@ export function InboundEditorModal({
       const res = await api.zurvanKeygenStructured("dnstt");
       if (res.dnstt_private) setDnsPrivateKey(res.dnstt_private);
       if (res.dnstt_public) setDnsPublicKey(res.dnstt_public);
-      toast.success("Generated Noise keypair");
+      toast.success(t("Generated Noise keypair"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Key generation failed");
+      toast.error(err instanceof Error ? err.message : t("Key generation failed"));
     } finally {
       setKeygenBusy(false);
     }
@@ -1148,10 +1150,14 @@ export function InboundEditorModal({
     try {
       if (editing) {
         await proxyApi.updateInbound(editing.id, builtPayload);
-        toast.success(`Inbound '${builtPayload.remark}' updated and synced`);
+        toast.success(
+          t("Inbound '{name}' updated and synced", { name: builtPayload.remark ?? builtPayload.tag }),
+        );
       } else {
         await proxyApi.createInbound(builtPayload);
-        toast.success(`Inbound '${builtPayload.remark}' created and synced`);
+        toast.success(
+          t("Inbound '{name}' created and synced", { name: builtPayload.remark ?? builtPayload.tag }),
+        );
       }
       onSaved();
       onClose();
@@ -1256,9 +1262,9 @@ export function InboundEditorModal({
         }
       }
       setRawDraft(null);
-      toast.success("Applied JSON edits to inbound form");
+      toast.success(t("Applied JSON edits to inbound form"));
     } catch (err) {
-      setRawJsonError(err instanceof Error ? err.message : "Invalid JSON");
+      setRawJsonError(err instanceof Error ? err.message : t("Invalid JSON"));
     }
   };
 
@@ -1273,9 +1279,9 @@ export function InboundEditorModal({
       setCertPath(`/var/lib/didvan/certs/inbound-${domain}.crt`);
       setKeyPath(`/var/lib/didvan/certs/inbound-${domain}.key`);
       setSelectedCertId(created.id);
-      toast.success(`Created self-signed certificate for ${domain}`);
+      toast.success(t("Created self-signed certificate for {domain}", { domain }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Certificate creation failed");
+      toast.error(err instanceof Error ? err.message : t("Certificate creation failed"));
     }
   };
 
@@ -1557,7 +1563,7 @@ export function InboundEditorModal({
                                         variant="secondary"
                                         onClick={() => {
                                           void navigator.clipboard.writeText(vlessEncryption);
-                                          toast.success("Copied client encryption string");
+                                          toast.success(t("Copied client encryption string"));
                                         }}
                                       >
                                         <Copy className="h-3.5 w-3.5" />
@@ -2726,7 +2732,7 @@ export function InboundEditorModal({
                       type="button"
                       onClick={() => {
                         void navigator.clipboard.writeText(preview.sample_share_uri);
-                        toast.success("Copied sample Share URI");
+                        toast.success(t("Copied sample Share URI"));
                       }}
                       className="shrink-0 text-[#6E6E6E] transition-colors hover:text-[#FDFDFD]"
                     >

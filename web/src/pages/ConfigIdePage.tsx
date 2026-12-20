@@ -38,7 +38,7 @@ export function ConfigIdePage() {
     const res = await refetchSynth();
     if (res.data) {
       setEditorText(res.data.config_toml);
-      toast.info("Synthesized canonical Zurvan TOML from database");
+      toast.info(t("Synthesized canonical Zurvan TOML from database"));
     }
   };
 
@@ -47,10 +47,10 @@ export function ConfigIdePage() {
     setErrorMsg(null);
     try {
       await proxyApi.reloadConfig(editorText, "Applied from Didvan Config IDE");
-      toast.success("Config validated and hot-reloaded (0 dropped sessions)");
+      toast.success(t("Config validated and hot-reloaded (0 dropped sessions)"));
       void refetchRevisions();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Hot reload failed";
+      const msg = err instanceof Error ? err.message : t("Hot reload failed");
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -62,9 +62,9 @@ export function ConfigIdePage() {
     try {
       const detail = await proxyApi.getRevisionDetail(revId);
       setEditorText(detail.config_toml);
-      toast.info(`Loaded revision #${detail.id} into editor — click Hot Reload to apply`);
+      toast.info(t("Loaded revision #{id} into editor — click Hot Reload to apply", { id: detail.id }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to load revision");
+      toast.error(err instanceof Error ? err.message : t("Failed to load revision"));
     }
   };
 
@@ -75,9 +75,9 @@ export function ConfigIdePage() {
       const out = await proxyApi.convertLegacy(importFormat, importText);
       if (out.success && out.stdout.trim()) {
         setEditorText(out.stdout);
-        toast.success("Converted legacy config into Zurvan TOML");
+        toast.success(t("Converted legacy config into Zurvan TOML"));
       } else {
-        setErrorMsg(out.stderr || "Conversion returned empty output");
+        setErrorMsg(out.stderr || t("Conversion returned empty output"));
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Conversion failed");

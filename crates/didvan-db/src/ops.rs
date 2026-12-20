@@ -18,7 +18,9 @@ impl Database {
         )
         .fetch_all(self.pool())
         .await?;
-        rows.iter().map(parse_user_row).collect()
+        let mut users: Vec<UserRecord> = rows.iter().map(parse_user_row).collect::<Result<_, _>>()?;
+        self.attach_user_groups(&mut users).await?;
+        Ok(users)
     }
 
     pub async fn list_users_by_owner(&self, owner_admin_id: Uuid) -> Result<Vec<UserRecord>, DbError> {
@@ -30,7 +32,9 @@ impl Database {
         .bind(owner_admin_id.to_string())
         .fetch_all(self.pool())
         .await?;
-        rows.iter().map(parse_user_row).collect()
+        let mut users: Vec<UserRecord> = rows.iter().map(parse_user_row).collect::<Result<_, _>>()?;
+        self.attach_user_groups(&mut users).await?;
+        Ok(users)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -85,6 +89,7 @@ impl Database {
             owner_admin_id,
             online: false,
             active_connections: 0,
+            group_ids: Vec::new(),
             created_at: now,
             updated_at: now,
         })
@@ -174,7 +179,204 @@ impl Database {
         .bind(id.to_string())
         .fetch_optional(self.pool())
         .await?;
-        row.as_ref().map(parse_user_row).transpose()
+        let mut user = row.as_ref().map(parse_user_row).transpose()?;
+        if let Some(ref mut u) = user {
+            u.group_ids = self.list_user_group_ids(u.id).await?;
+        }
+        Ok(user)
+    }
+
+    async fn attach_user_groups(&self, users: &mut [UserRecord]) -> Result<(), DbError> {
+        if users.is_empty() {
+            return Ok(());
+        }
+        let rows = sqlx::query("SELECT user_id, group_id FROM user_groups ORDER BY group_id ASC")
+            .fetch_all(self.pool())
+            .await?;
+        let mut by_user: std::collections::HashMap<Uuid, Vec<Uuid>> =
+            std::collections::HashMap::new();
+        for row in rows {
+            let uid_s: String = row.try_get("user_id")?;
+            let gid_s: String = row.try_get("group_id")?;
+            by_user
+                .entry(parse_uuid(&uid_s)?)
+                .or_default()
+                .push(parse_uuid(&gid_s)?);
+        }
+        for u in users.iter_mut() {
+            if let Some(gids) = by_user.remove(&u.id) {
+                u.group_ids = gids;
+            }
+        }
+        Ok(())
+    }
+
+    pub async fn list_user_group_ids(&self, user_id: Uuid) -> Result<Vec<Uuid>, DbError> {
+        let rows = sqlx::query("SELECT group_id FROM user_groups WHERE user_id = ?1 ORDER BY group_id ASC")
+            .bind(user_id.to_string())
+            .fetch_all(self.pool())
+            .await?;
+        let mut out = Vec::with_capacity(rows.len());
+        for row in rows {
+            let s: String = row.try_get("group_id")?;
+            out.push(parse_uuid(&s)?);
+        }
+        Ok(out)
+    }
+
+    pub async fn list_group_user_ids(&self, group_id: Uuid) -> Result<Vec<Uuid>, DbError> {
+        let rows = sqlx::query("SELECT user_id FROM user_groups WHERE group_id = ?1 ORDER BY user_id ASC")
+            .bind(group_id.to_string())
+            .fetch_all(self.pool())
+            .await?;
+        let mut out = Vec::with_capacity(rows.len());
+        for row in rows {
+            let s: String = row.try_get("user_id")?;
+            out.push(parse_uuid(&s)?);
+        }
+        Ok(out)
+    }
+
+    pub async fn replace_user_groups(
+        &self,
+        user_id: Uuid,
+        group_ids: &[Uuid],
+    ) -> Result<(), DbError> {
+        let mut tx = self.pool().begin().await?;
+        sqlx::query("DELETE FROM user_groups WHERE user_id = ?1")
+            .bind(user_id.to_string())
+            .execute(&mut *tx)
+            .await?;
+        let mut seen = Vec::new();
+        for gid in group_ids {
+            if !seen.contains(gid) {
+                seen.push(*gid);
+                sqlx::query("INSERT OR IGNORE INTO user_groups (user_id, group_id) VALUES (?1, ?2)")
+                    .bind(user_id.to_string())
+                    .bind(gid.to_string())
+                    .execute(&mut *tx)
+                    .await?;
+            }
+        }
+        tx.commit().await?;
+        Ok(())
+    }
+
+    pub async fn replace_group_users(
+        &self,
+        group_id: Uuid,
+        user_ids: &[Uuid],
+    ) -> Result<Vec<Uuid>, DbError> {
+        let prev = self.list_group_user_ids(group_id).await?;
+        let mut tx = self.pool().begin().await?;
+        sqlx::query("DELETE FROM user_groups WHERE group_id = ?1")
+            .bind(group_id.to_string())
+            .execute(&mut *tx)
+            .await?;
+        let mut seen = Vec::new();
+        for uid in user_ids {
+            if !seen.contains(uid) {
+                seen.push(*uid);
+                sqlx::query("INSERT OR IGNORE INTO user_groups (user_id, group_id) VALUES (?1, ?2)")
+                    .bind(uid.to_string())
+                    .bind(group_id.to_string())
+                    .execute(&mut *tx)
+                    .await?;
+            }
+        }
+        tx.commit().await?;
+        let mut affected = prev;
+        for uid in &seen {
+            if !affected.contains(uid) {
+                affected.push(*uid);
+            }
+        }
+        Ok(affected)
+    }
+
+    pub async fn list_inbound_ids_for_groups(&self, group_ids: &[Uuid]) -> Result<Vec<Uuid>, DbError> {
+        let mut out = Vec::new();
+        for gid in group_ids {
+            let rows = sqlx::query(
+                "SELECT inbound_id FROM inbound_group_members WHERE group_id = ?1",
+            )
+            .bind(gid.to_string())
+            .fetch_all(self.pool())
+            .await?;
+            for row in rows {
+                let s: String = row.try_get("inbound_id")?;
+                let id = parse_uuid(&s)?;
+                if !out.contains(&id) {
+                    out.push(id);
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    pub async fn sync_user_group_inbounds(
+        &self,
+        user_id: Uuid,
+        fallback_credential_enc: &str,
+        add_inbound_ids: &[Uuid],
+        remove_inbound_ids: &[Uuid],
+    ) -> Result<(), DbError> {
+        let active_group_ids = self.list_user_group_ids(user_id).await?;
+        let covered_by_groups = self.list_inbound_ids_for_groups(&active_group_ids).await?;
+        let existing_cred_row = sqlx::query(
+            "SELECT credential_enc FROM user_inbounds WHERE user_id = ?1 LIMIT 1",
+        )
+        .bind(user_id.to_string())
+        .fetch_optional(self.pool())
+        .await?;
+        let cred_enc = existing_cred_row
+            .and_then(|r| r.try_get::<String, _>("credential_enc").ok())
+            .unwrap_or_else(|| fallback_credential_enc.to_owned());
+        let now = Utc::now().to_rfc3339();
+
+        for ib_id in add_inbound_ids {
+            let existing = sqlx::query(
+                "SELECT 1 FROM user_inbounds WHERE user_id = ?1 AND inbound_id = ?2",
+            )
+            .bind(user_id.to_string())
+            .bind(ib_id.to_string())
+            .fetch_optional(self.pool())
+            .await?;
+            if existing.is_some() {
+                sqlx::query(
+                    "UPDATE user_inbounds SET enabled = 1 WHERE user_id = ?1 AND inbound_id = ?2",
+                )
+                .bind(user_id.to_string())
+                .bind(ib_id.to_string())
+                .execute(self.pool())
+                .await?;
+            } else {
+                sqlx::query(
+                    "INSERT INTO user_inbounds (user_id, inbound_id, credential_enc, credential_kind, extra_json, enabled, created_at) \
+                     VALUES (?1, ?2, ?3, 'uuid', '{}', 1, ?4)",
+                )
+                .bind(user_id.to_string())
+                .bind(ib_id.to_string())
+                .bind(&cred_enc)
+                .bind(&now)
+                .execute(self.pool())
+                .await?;
+            }
+        }
+
+        for ib_id in remove_inbound_ids {
+            if covered_by_groups.contains(ib_id) || add_inbound_ids.contains(ib_id) {
+                continue;
+            }
+            sqlx::query(
+                "UPDATE user_inbounds SET enabled = 0 WHERE user_id = ?1 AND inbound_id = ?2",
+            )
+            .bind(user_id.to_string())
+            .bind(ib_id.to_string())
+            .execute(self.pool())
+            .await?;
+        }
+        Ok(())
     }
 
     pub async fn list_user_inbound_ids(&self, user_id: Uuid) -> Result<Vec<Uuid>, DbError> {
@@ -1092,6 +1294,7 @@ fn parse_user_row(row: &sqlx::sqlite::SqliteRow) -> Result<UserRecord, DbError> 
         owner_admin_id: owner_str.as_deref().map(parse_uuid).transpose()?,
         online: false,
         active_connections: 0,
+        group_ids: Vec::new(),
         created_at: parse_dt(&created_str)?,
         updated_at: parse_dt(&updated_str)?,
     })

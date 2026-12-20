@@ -110,7 +110,7 @@ export function InboundsPage() {
       setGroupModalOpen(false);
       void refetchGroups();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save group");
+      toast.error(err instanceof Error ? err.message : t("Failed to save group"));
     } finally {
       setGroupSaving(false);
     }
@@ -122,7 +122,7 @@ export function InboundsPage() {
       toast.success(g.name);
       void refetchGroups();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to delete group");
+      toast.error(err instanceof Error ? err.message : t("Failed to delete group"));
     }
   };
 
@@ -146,9 +146,9 @@ export function InboundsPage() {
     try {
       const synth = await proxyApi.synthesizeConfig();
       await proxyApi.reloadConfig(synth.config_toml, "Apply inbounds from panel");
-      toast.success("Zurvan Core hot-reloaded with active inbounds");
+      toast.success(t("Zurvan Core hot-reloaded with active inbounds"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to apply config");
+      toast.error(err instanceof Error ? err.message : t("Failed to apply config"));
     } finally {
       setApplyBusy(false);
     }
@@ -180,10 +180,12 @@ export function InboundsPage() {
         allow_all_users: ib.allow_all_users,
         is_enabled: !ib.is_enabled,
       });
-      toast.success(`${ib.remark || ib.tag} ${ib.is_enabled ? "disabled" : "enabled"}`);
+      toast.success(
+        t(ib.is_enabled ? "{name} disabled" : "{name} enabled", { name: ib.remark || ib.tag }),
+      );
       void refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Toggle failed");
+      toast.error(err instanceof Error ? err.message : t("Toggle failed"));
     }
   };
 
@@ -214,20 +216,20 @@ export function InboundsPage() {
         allow_all_users: ib.allow_all_users,
         is_enabled: false,
       });
-      toast.success(`Cloned '${ib.remark || ib.tag}' on port ${newPort}`);
+      toast.success(t("Cloned '{name}' on port {port}", { name: ib.remark || ib.tag, port: newPort }));
       void refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Clone failed");
+      toast.error(err instanceof Error ? err.message : t("Clone failed"));
     }
   };
 
   const handleDelete = async (ib: InboundRecord) => {
     try {
       await proxyApi.deleteInbound(ib.id);
-      toast.success(`Deleted '${ib.remark || ib.tag}'`);
+      toast.success(t("Deleted '{name}'", { name: ib.remark || ib.tag }));
       void refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Delete failed");
+      toast.error(err instanceof Error ? err.message : t("Delete failed"));
     }
   };
 

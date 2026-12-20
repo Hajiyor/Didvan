@@ -100,7 +100,7 @@ pub async fn create_user(
     };
     let token = password::generate_token();
 
-    let created = state
+    let mut created = state
         .db
         .create_user(
             username,
@@ -115,10 +115,22 @@ pub async fn create_user(
             Some(auth.admin.id),
         )
         .await?;
+    let mut effective_inbounds = req.inbound_ids.clone();
+    if !req.group_ids.is_empty() {
+        let _ = state.db.replace_user_groups(created.id, &req.group_ids).await;
+        if let Ok(group_ibs) = state.db.list_inbound_ids_for_groups(&req.group_ids).await {
+            for ib_id in group_ibs {
+                if !effective_inbounds.contains(&ib_id) {
+                    effective_inbounds.push(ib_id);
+                }
+            }
+        }
+        created.group_ids = state.db.list_user_group_ids(created.id).await.unwrap_or_default();
+    }
     if let Ok(cred_enc) = state.vault.encrypt(&created.id.to_string()) {
         let _ = state
             .db
-            .replace_user_inbounds(created.id, &req.inbound_ids, &cred_enc)
+            .replace_user_inbounds(created.id, &effective_inbounds, &cred_enc)
             .await;
     }
     sync_user_live_add(&state, created.id).await;
@@ -823,7 +835,7 @@ pub async fn update_user(
         None
     };
 
-    let updated = state
+    let mut updated = state
         .db
         .update_user_details(
             id,
@@ -838,12 +850,60 @@ pub async fn update_user(
         .await?
         .ok_or_else(|| ApiError::NotFound("user not found".to_owned()))?;
 
+    let prev_group_ids = if req.group_ids.is_some() {
+        state.db.list_user_group_ids(updated.id).await.unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let prev_group_ibs = if req.group_ids.is_some() {
+        state.db.list_inbound_ids_for_groups(&prev_group_ids).await.unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+
+    if let Some(ref group_ids) = req.group_ids {
+        let _ = state.db.replace_user_groups(updated.id, group_ids).await;
+        updated.group_ids = state.db.list_user_group_ids(updated.id).await.unwrap_or_default();
+    } else {
+        updated.group_ids = state.db.list_user_group_ids(updated.id).await.unwrap_or_default();
+    }
+
     if let Some(ref inbound_ids) = req.inbound_ids
         && let Ok(cred_enc) = state.vault.encrypt(&updated.id.to_string())
     {
+        let mut effective = inbound_ids.clone();
+        if let Ok(group_ibs) = state.db.list_inbound_ids_for_groups(&updated.group_ids).await {
+            for ib_id in group_ibs {
+                if !effective.contains(&ib_id) {
+                    effective.push(ib_id);
+                }
+            }
+        }
         let _ = state
             .db
-            .replace_user_inbounds(updated.id, inbound_ids, &cred_enc)
+            .replace_user_inbounds(updated.id, &effective, &cred_enc)
+            .await;
+    } else if req.group_ids.is_some()
+        && let Ok(cred_enc) = state.vault.encrypt(&updated.id.to_string())
+    {
+        let next_group_ibs = state
+            .db
+            .list_inbound_ids_for_groups(&updated.group_ids)
+            .await
+            .unwrap_or_default();
+        let to_add: Vec<Uuid> = next_group_ibs
+            .iter()
+            .copied()
+            .filter(|ib| !prev_group_ibs.contains(ib))
+            .collect();
+        let to_remove: Vec<Uuid> = prev_group_ibs
+            .iter()
+            .copied()
+            .filter(|ib| !next_group_ibs.contains(ib))
+            .collect();
+        let _ = state
+            .db
+            .sync_user_group_inbounds(updated.id, &cred_enc, &to_add, &to_remove)
             .await;
     }
 

@@ -52,7 +52,7 @@ export function SecurityPage({
       await api.createAdmin(newUser, newPass, newRole);
       setNewUser("");
       setNewPass("");
-      toast.success("Admin account created");
+      toast.success(t("Admin account created"));
       void refetchAdmins();
       void refetchAudit();
     } catch (err) {
@@ -65,11 +65,11 @@ export function SecurityPage({
   const handleDeleteAdmin = async (id: string) => {
     try {
       await api.deleteAdmin(id);
-      toast.success("Admin account removed");
+      toast.success(t("Admin account removed"));
       void refetchAdmins();
       void refetchAudit();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Delete failed");
+      toast.error(err instanceof Error ? err.message : t("Delete failed"));
     }
   };
 
@@ -79,7 +79,7 @@ export function SecurityPage({
       setTotpEnrollment(res);
       setTotpDrawerOpen(true);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "2FA enrollment failed");
+      toast.error(err instanceof Error ? err.message : t("2FA enrollment failed"));
     }
   };
 
@@ -87,24 +87,24 @@ export function SecurityPage({
     e.preventDefault();
     try {
       await api.verifyTotp(verifyCode);
-      toast.success("Two-factor authentication enabled");
+      toast.success(t("Two-factor authentication enabled"));
       setTotpDrawerOpen(false);
       setVerifyCode("");
       onAdminUpdated();
       void refetchAudit();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Invalid TOTP code");
+      toast.error(err instanceof Error ? err.message : t("Invalid TOTP code"));
     }
   };
 
   const disableTotp = async () => {
     try {
       await api.disableTotp();
-      toast.warning("Two-factor authentication disabled");
+      toast.warning(t("Two-factor authentication disabled"));
       onAdminUpdated();
       void refetchAudit();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to disable 2FA");
+      toast.error(err instanceof Error ? err.message : t("Failed to disable 2FA"));
     }
   };
 
@@ -130,7 +130,7 @@ export function SecurityPage({
 
   const handleRegisterPasskey = async () => {
     if (typeof window === "undefined" || !window.PublicKeyCredential) {
-      toast.error("WebAuthn Passkeys are not supported in this browser");
+      toast.error(t("WebAuthn Passkeys are not supported in this browser"));
       return;
     }
     setRegisteringPasskey(true);
@@ -162,13 +162,13 @@ export function SecurityPage({
       })) as PublicKeyCredential | null;
 
       if (!cred) {
-        toast.error("Passkey registration cancelled");
+        toast.error(t("Passkey registration cancelled"));
         return;
       }
       const resp = cred.response as AuthenticatorAttestationResponse;
       const spki = typeof resp.getPublicKey === "function" ? resp.getPublicKey() : null;
       if (!spki) {
-        toast.error("Browser did not expose SPKI public key for this passkey");
+        toast.error(t("Browser did not expose SPKI public key for this passkey"));
         return;
       }
       await api.passkeyRegisterFinish({
@@ -177,12 +177,12 @@ export function SecurityPage({
         client_data_json_b64: toBase64Url(resp.clientDataJSON),
         public_key_spki_b64: toBase64Url(spki),
       });
-      toast.success("Passkey registered");
+      toast.success(t("Passkey registered"));
       setPasskeyLabel("Hardware Security Key");
       void refetchPasskeys();
       void refetchAudit();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Passkey registration failed");
+      toast.error(err instanceof Error ? err.message : t("Passkey registration failed"));
     } finally {
       setRegisteringPasskey(false);
     }
@@ -351,7 +351,7 @@ export function SecurityPage({
                     variant="ghost"
                     onClick={async () => {
                       await api.deletePasskey(pk.id);
-                      toast.success("Passkey removed");
+                      toast.success(t("Passkey removed"));
                       void refetchPasskeys();
                     }}
                   >

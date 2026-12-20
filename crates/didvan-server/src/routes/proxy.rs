@@ -7,7 +7,7 @@ use didvan_shared::{
     AdminRole, AlertSeverity, CertificateView, CliCommandOutput, ConfigRevisionDetail,
     ConvertConfigRequest, CreateCertificateRequest, CreateRuleSetRequest, GeneratedConfigResponse,
     InboundGroupRecord, InboundPreviewResponse, InboundRecord, OutboundRecord, RoutingRuleRecord, RuleSetRecord,
-    SplitDnsConfig, SubscriptionProfile, UpsertInboundGroupRequest, UpsertInboundRequest, UpsertOutboundRequest,
+    SplitDnsConfig, SubscriptionProfile, SetGroupUsersRequest, UpsertInboundGroupRequest, UpsertInboundRequest, UpsertOutboundRequest,
     UpsertRoutingRuleRequest,
 };
 use uuid::Uuid;
@@ -620,7 +620,24 @@ pub async fn create_inbound_group(
     if req.name.trim().is_empty() {
         return Err(ApiError::BadRequest("group name is required".to_owned()));
     }
-    let created = state.db.create_inbound_group(&req).await?;
+    let mut created = state.db.create_inbound_group(&req).await?;
+    if let Some(ref user_ids) = req.user_ids
+        && !user_ids.is_empty()
+    {
+        let affected = state.db.replace_group_users(created.id, user_ids).await?;
+        for uid in &affected {
+            if let Ok(cred_enc) = state.vault.encrypt(&uid.to_string()) {
+                let _ = state
+                    .db
+                    .sync_user_group_inbounds(*uid, &cred_enc, &created.inbound_ids, &[])
+                    .await;
+            }
+        }
+        let _ = auto_sync_zurvan(&state, Some(auth.admin.id), &format!("group created: {}", created.name)).await;
+        if let Some(fresh) = state.db.list_inbound_groups().await?.into_iter().find(|g| g.id == created.id) {
+            created = fresh;
+        }
+    }
     Ok((StatusCode::CREATED, Json(created)))
 }
 
@@ -634,12 +651,113 @@ pub async fn update_inbound_group(
     if req.name.trim().is_empty() {
         return Err(ApiError::BadRequest("group name is required".to_owned()));
     }
-    let updated = state
+    let prev_groups = state.db.list_inbound_groups().await?;
+    let prev = prev_groups
+        .into_iter()
+        .find(|g| g.id == id)
+        .ok_or_else(|| ApiError::NotFound("inbound group not found".to_owned()))?;
+
+    let mut updated = state
         .db
         .update_inbound_group(id, &req)
         .await?
         .ok_or_else(|| ApiError::NotFound("inbound group not found".to_owned()))?;
+
+    let added_inbounds: Vec<Uuid> = updated
+        .inbound_ids
+        .iter()
+        .copied()
+        .filter(|ib| !prev.inbound_ids.contains(ib))
+        .collect();
+    let removed_inbounds: Vec<Uuid> = prev
+        .inbound_ids
+        .iter()
+        .copied()
+        .filter(|ib| !updated.inbound_ids.contains(ib))
+        .collect();
+
+    let (affected_users, current_users) = if let Some(ref next_users) = req.user_ids {
+        let affected = state.db.replace_group_users(id, next_users).await?;
+        let current = state.db.list_group_user_ids(id).await?;
+        (affected, current)
+    } else {
+        (prev.user_ids.clone(), prev.user_ids.clone())
+    };
+
+    for uid in &affected_users {
+        let was_member = prev.user_ids.contains(uid);
+        let is_member = current_users.contains(uid);
+        let (to_add, to_remove): (&[Uuid], &[Uuid]) = match (was_member, is_member) {
+            (false, true) => (&updated.inbound_ids, &[]),
+            (true, false) => (&[], &prev.inbound_ids),
+            (true, true) => (&added_inbounds, &removed_inbounds),
+            (false, false) => continue,
+        };
+        if to_add.is_empty() && to_remove.is_empty() {
+            continue;
+        }
+        if let Ok(cred_enc) = state.vault.encrypt(&uid.to_string()) {
+            let _ = state
+                .db
+                .sync_user_group_inbounds(*uid, &cred_enc, to_add, to_remove)
+                .await;
+        }
+    }
+
+    if !affected_users.is_empty() {
+        let _ = auto_sync_zurvan(&state, Some(auth.admin.id), &format!("group updated: {}", updated.name)).await;
+    }
+
+    if let Some(fresh) = state.db.list_inbound_groups().await?.into_iter().find(|g| g.id == id) {
+        updated = fresh;
+    }
     Ok(Json(updated))
+}
+
+pub async fn set_inbound_group_users(
+    State(state): State<AppState>,
+    auth: AuthContext,
+    Path(id): Path<Uuid>,
+    Json(req): Json<SetGroupUsersRequest>,
+) -> Result<Json<InboundGroupRecord>, ApiError> {
+    auth.require_role(AdminRole::Admin)?;
+    let groups = state.db.list_inbound_groups().await?;
+    let prev = groups
+        .into_iter()
+        .find(|g| g.id == id)
+        .ok_or_else(|| ApiError::NotFound("inbound group not found".to_owned()))?;
+
+    let affected = state.db.replace_group_users(id, &req.user_ids).await?;
+    let current = state.db.list_group_user_ids(id).await?;
+
+    for uid in &affected {
+        let was_member = prev.user_ids.contains(uid);
+        let is_member = current.contains(uid);
+        if was_member == is_member {
+            continue;
+        }
+        let (to_add, to_remove): (&[Uuid], &[Uuid]) = if is_member {
+            (&prev.inbound_ids, &[])
+        } else {
+            (&[], &prev.inbound_ids)
+        };
+        if let Ok(cred_enc) = state.vault.encrypt(&uid.to_string()) {
+            let _ = state
+                .db
+                .sync_user_group_inbounds(*uid, &cred_enc, to_add, to_remove)
+                .await;
+        }
+    }
+
+    let _ = auto_sync_zurvan(&state, Some(auth.admin.id), &format!("group clients updated: {}", prev.name)).await;
+    let fresh = state
+        .db
+        .list_inbound_groups()
+        .await?
+        .into_iter()
+        .find(|g| g.id == id)
+        .ok_or_else(|| ApiError::NotFound("inbound group not found".to_owned()))?;
+    Ok(Json(fresh))
 }
 
 pub async fn delete_inbound_group(
@@ -648,8 +766,24 @@ pub async fn delete_inbound_group(
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     auth.require_role(AdminRole::Admin)?;
+    let groups = state.db.list_inbound_groups().await?;
+    let prev = groups
+        .into_iter()
+        .find(|g| g.id == id)
+        .ok_or_else(|| ApiError::NotFound("inbound group not found".to_owned()))?;
     if !state.db.delete_inbound_group(id).await? {
         return Err(ApiError::NotFound("inbound group not found".to_owned()));
+    }
+    for uid in &prev.user_ids {
+        if let Ok(cred_enc) = state.vault.encrypt(&uid.to_string()) {
+            let _ = state
+                .db
+                .sync_user_group_inbounds(*uid, &cred_enc, &[], &prev.inbound_ids)
+                .await;
+        }
+    }
+    if !prev.user_ids.is_empty() {
+        let _ = auto_sync_zurvan(&state, Some(auth.admin.id), &format!("group deleted: {}", prev.name)).await;
     }
     Ok(StatusCode::NO_CONTENT)
 }

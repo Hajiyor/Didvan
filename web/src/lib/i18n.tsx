@@ -13,6 +13,7 @@ const DICTIONARIES: Record<Locale, Record<string, string>> = {
     "nav.panelSettings": "General & HTTPS",
     "nav.settings": "Panel Settings",
     "nav.inbounds": "Inbounds",
+    "nav.groups": "Groups",
     "nav.outbounds": "Outbounds",
     "nav.routing": "Routing & .zrs",
     "nav.users": "Clients",
@@ -171,6 +172,32 @@ const DICTIONARIES: Record<Locale, Record<string, string>> = {
     "subs.title": "Share URIs & Multi-Client Subscriptions",
     "subs.subtitle": "Auto-detecting subscription endpoints for Base64, Clash/Mihomo, sing-box, and Zurvan",
     "common.copy": "Copy",
+    "groups.title": "Groups",
+    "groups.subtitle": "Bundle inbounds into dynamic groups and assign clients — changes auto-sync to Zurvan Core and subscriptions",
+    "groups.create": "New Group",
+    "groups.search": "Search groups...",
+    "groups.kpiTotal": "Total Groups",
+    "groups.kpiClients": "Assigned Clients",
+    "groups.kpiInbounds": "Grouped Inbounds",
+    "groups.kpiTraffic": "Group Traffic",
+    "groups.emptyTitle": "No groups yet",
+    "groups.emptySubtitle": "Create a group to bundle inbounds and assign multiple clients. Adding or removing an inbound in a group automatically syncs all member clients.",
+    "groups.clientsUnit": "clients",
+    "groups.noInbounds": "No inbounds assigned",
+    "groups.assignClients": "Clients",
+    "groups.assignClientsTitle": "Clients in {name}",
+    "groups.assignClientsSubtitle": "Toggling clients updates their effective inbounds and hot-reloads Zurvan Core automatically",
+    "groups.namePlaceholder": "e.g. VIP, Europe, Backup",
+    "groups.descPlaceholder": "Optional note about this group",
+    "groups.nameRequired": "Group name is required",
+    "groups.created": "Group '{name}' created",
+    "groups.updated": "Group '{name}' updated and synced",
+    "groups.deleted": "Group '{name}' deleted",
+    "groups.clientsSynced": "Synced {count} client(s) in '{name}'",
+    "groups.clientsSyncFailed": "Failed to sync group clients",
+    "groups.noInboundsAvailable": "No inbounds created yet",
+    "groups.noClientsAvailable": "No matching clients",
+    "groups.allGroups": "All Groups",
   },
   fa: {
     "nav.overview": "نمای کلی",
@@ -181,6 +208,7 @@ const DICTIONARIES: Record<Locale, Record<string, string>> = {
     "nav.panelSettings": "تنظیمات عمومی و HTTPS",
     "nav.settings": "تنظیمات پنل",
     "nav.inbounds": "اینباندها",
+    "nav.groups": "گروه‌ها",
     "nav.outbounds": "خروجی‌ها",
     "nav.routing": "مسیریابی و .zrs",
     "nav.users": "کلاینت‌ها",
@@ -329,6 +357,32 @@ const DICTIONARIES: Record<Locale, Record<string, string>> = {
     "subs.title": "لینک‌های اشتراک و پورتال کاربران",
     "subs.subtitle": "خروجی هوشمند اشتراک برای Base64، Clash/Mihomo، sing-box و پورتال عمومی کاربران",
     "common.copy": "کپی",
+    "groups.title": "گروه‌ها",
+    "groups.subtitle": "اینباندها را در گروه‌های پویا دسته‌بندی کرده و به کلاینت‌ها اختصاص دهید — تغییرات به‌صورت خودکار با هسته زروان و لینک‌های اشتراک همگام می‌شوند",
+    "groups.create": "گروه جدید",
+    "groups.search": "جستجوی گروه...",
+    "groups.kpiTotal": "کل گروه‌ها",
+    "groups.kpiClients": "کلاینت‌های عضو",
+    "groups.kpiInbounds": "اینباندهای گروه‌بندی‌شده",
+    "groups.kpiTraffic": "ترافیک گروه‌ها",
+    "groups.emptyTitle": "هنوز گروهی ساخته نشده",
+    "groups.emptySubtitle": "یک گروه بسازید تا چند اینباند را یکجا به کلاینت‌ها بدهید. با افزودن یا حذف اینباند در گروه، دسترسی تمام کلاینت‌های عضو خودکار به‌روزرسانی می‌شود.",
+    "groups.clientsUnit": "کلاینت",
+    "groups.noInbounds": "اینباندی اختصاص نیافته",
+    "groups.assignClients": "کلاینت‌ها",
+    "groups.assignClientsTitle": "کلاینت‌های گروه {name}",
+    "groups.assignClientsSubtitle": "تغییر عضویت کلاینت‌ها دسترسی اینباندهای آن‌ها را به‌روزرسانی و هسته زروان را همگام می‌کند",
+    "groups.namePlaceholder": "مثلاً VIP، اروپا، بکاپ",
+    "groups.descPlaceholder": "توضیح اختیاری درباره این گروه",
+    "groups.nameRequired": "نام گروه الزامی است",
+    "groups.created": "گروه '{name}' ساخته شد",
+    "groups.updated": "گروه '{name}' به‌روزرسانی و همگام‌سازی شد",
+    "groups.deleted": "گروه '{name}' حذف شد",
+    "groups.clientsSynced": "{count} کلاینت در گروه '{name}' همگام‌سازی شد",
+    "groups.clientsSyncFailed": "همگام‌سازی کلاینت‌های گروه ناموفق بود",
+    "groups.noInboundsAvailable": "هنوز اینباندی ساخته نشده",
+    "groups.noClientsAvailable": "کلاینت مشابهی پیدا نشد",
+    "groups.allGroups": "همه گروه‌ها",
   },
   ru: {
     "nav.overview": "Обзор",
@@ -339,6 +393,7 @@ const DICTIONARIES: Record<Locale, Record<string, string>> = {
     "nav.panelSettings": "Общие и HTTPS",
     "nav.settings": "Настройки панели",
     "nav.inbounds": "Входящие",
+    "nav.groups": "Группы",
     "nav.outbounds": "Исходящие",
     "nav.routing": "Маршрутизация",
     "nav.users": "Пользователи",
@@ -369,6 +424,7 @@ const DICTIONARIES: Record<Locale, Record<string, string>> = {
     "nav.panelSettings": "常规与 HTTPS",
     "nav.settings": "面板设置",
     "nav.inbounds": "入站",
+    "nav.groups": "分组",
     "nav.outbounds": "出站",
     "nav.routing": "路由与 .zrs",
     "nav.users": "用户与配额",
@@ -396,7 +452,7 @@ interface I18nContextValue {
   locale: Locale;
   dir: "ltr" | "rtl";
   setLocale: (locale: Locale) => void;
-  t: (key: string) => string;
+  t: (key: string, vars?: Record<string, string | number>) => string;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -419,7 +475,17 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [dir, locale]);
 
   const setLocale = (next: Locale) => setLocaleState(next);
-  const t = (key: string) => DICTIONARIES[locale][key] ?? (locale === "fa" ? FA_PHRASES[key] : undefined) ?? DICTIONARIES.en[key] ?? key;
+  const t = (key: string, vars?: Record<string, string | number>) => {
+    const base =
+      DICTIONARIES[locale][key] ??
+      (locale === "fa" ? FA_PHRASES[key] : undefined) ??
+      DICTIONARIES.en[key] ??
+      key;
+    if (!vars) return base;
+    return base.replace(/\{(\w+)\}/g, (_, name: string) =>
+      name in vars ? String(vars[name]) : `{${name}}`,
+    );
+  };
 
   return (
     <I18nContext.Provider value={{ locale, dir, setLocale, t }}>

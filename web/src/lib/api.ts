@@ -345,6 +345,9 @@ export interface InboundGroupRecord {
   name: string;
   description: string;
   inbound_ids: string[];
+  user_ids: string[];
+  user_count: number;
+  traffic_used_bytes: number;
   created_at: string;
   updated_at: string;
 }
@@ -353,6 +356,7 @@ export interface UpsertInboundGroupRequest {
   name: string;
   description: string;
   inbound_ids: string[];
+  user_ids?: string[];
 }
 
 export interface UpsertInboundRequest {
@@ -478,6 +482,7 @@ export interface SubscriptionProfile {
   expire_at: string | null;
   ip_limit: number;
   sub_token: string;
+  group_ids?: string[];
   created_at: string;
 }
 
@@ -519,6 +524,11 @@ export const proxyApi = {
   updateInboundGroup: (id: string, req: UpsertInboundGroupRequest) =>
     apiFetch<InboundGroupRecord>(`/inbound-groups/${id}`, { method: "PUT", body: JSON.stringify(req) }),
   deleteInboundGroup: (id: string) => apiFetch<void>(`/inbound-groups/${id}`, { method: "DELETE" }),
+  setInboundGroupUsers: (id: string, user_ids: string[]) =>
+    apiFetch<InboundGroupRecord>(`/inbound-groups/${id}/users`, {
+      method: "PUT",
+      body: JSON.stringify({ user_ids }),
+    }),
 
   listOutbounds: () => apiFetch<OutboundRecord[]>("/outbounds"),
   createOutbound: (req: UpsertOutboundRequest) =>
@@ -613,6 +623,7 @@ export interface UserRecord {
   on_hold_duration_secs: number | null;
   ip_limit: number;
   sub_token: string;
+  group_ids?: string[];
   reset_strategy: string;
   owner_admin_id: string | null;
   online?: boolean;
@@ -740,6 +751,7 @@ export const opsApi = {
     ip_limit: number;
     reset_strategy: string;
     inbound_ids?: string[];
+    group_ids?: string[];
   }) => apiFetch<UserRecord>("/users", { method: "POST", body: JSON.stringify(req) }),
   updateUser: (
     id: string,
@@ -751,6 +763,7 @@ export const opsApi = {
       ip_limit?: number | null;
       reset_strategy?: string | null;
       inbound_ids?: string[] | null;
+      group_ids?: string[] | null;
       rotate_token?: boolean;
     },
   ) => apiFetch<UserRecord>(`/users/${id}`, { method: "PUT", body: JSON.stringify(req) }),

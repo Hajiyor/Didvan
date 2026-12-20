@@ -63,7 +63,7 @@ export function OverviewPage({
       toast.success(label);
       void refetch();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Action failed";
+      const msg = err instanceof Error ? err.message : t("Action failed");
       setActionError(msg);
       toast.error(msg);
     }

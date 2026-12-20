@@ -240,10 +240,10 @@ export function AuthPage({
         ? await api.login(username, password, totpCode)
         : await api.setup(username, password);
       setCsrfToken(res.csrf_token);
-      toast.success(initialized ? "Signed in to Didvan" : "SuperAdmin created");
+      toast.success(initialized ? t("Signed in to Didvan") : t("SuperAdmin created"));
       onAuthenticated(res.admin);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Authentication failed";
+      const msg = err instanceof Error ? err.message : t("Authentication failed");
       if (msg.includes("totp_required")) {
         setNeedsTotp(true);
         setErrorMsg("Two-factor code required. Enter the 6-digit code from your authenticator.");

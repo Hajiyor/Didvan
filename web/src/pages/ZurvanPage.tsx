@@ -51,9 +51,9 @@ export function ZurvanPage() {
     try {
       const out = await fn();
       setter(out);
-      toast.success(`${name} completed in ${out.duration_ms}ms`);
+      toast.success(t("{name} completed in {ms}ms", { name, ms: out.duration_ms }));
     } catch (err) {
-      const msg = err instanceof Error ? err.message : `${name} failed`;
+      const msg = err instanceof Error ? err.message : t("{name} failed", { name });
       setToolError(msg);
       toast.error(msg);
     } finally {
@@ -213,11 +213,11 @@ export function ZurvanPage() {
                           onClick={async () => {
                             try {
                               await api.zurvanKillSession(conn.id);
-                              toast.success(`Terminated session #${conn.id}`);
+                              toast.success(t("Terminated session #{id}", { id: conn.id }));
                               void refetchConnections();
                             } catch (err) {
                               toast.error(
-                                err instanceof Error ? err.message : "Failed to kill session",
+                                err instanceof Error ? err.message : t("Failed to kill session"),
                               );
                             }
                           }}
@@ -266,10 +266,10 @@ export function ZurvanPage() {
                         if (!target) return;
                         try {
                           await api.zurvanSwitchSelector(sel.group, target);
-                          toast.success(`Switched '${sel.group}' to '${target}'`);
+                          toast.success(t("Switched '{group}' to '{target}'", { group: sel.group, target }));
                           void refetchSelectors();
                         } catch (err) {
-                          toast.error(err instanceof Error ? err.message : "Switch failed");
+                          toast.error(err instanceof Error ? err.message : t("Switch failed"));
                         }
                       }}
                     >{t("Switch")}</Button>

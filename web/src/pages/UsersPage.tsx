@@ -91,7 +91,7 @@ export function UsersPage() {
       );
       await refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Toggle failed");
+      toast.error(err instanceof Error ? err.message : t("Toggle failed"));
     } finally {
       setTogglingStatusIds((prev) => {
         const next = { ...prev };
@@ -113,6 +113,7 @@ export function UsersPage() {
   const [editIpLimit, setEditIpLimit] = useState("0");
   const [editResetStrategy, setEditResetStrategy] = useState("none");
   const [editInboundIds, setEditInboundIds] = useState<string[]>([]);
+  const [editGroupIds, setEditGroupIds] = useState<string[]>([]);
   const [editRotateToken, setEditRotateToken] = useState(false);
   const [editSaving, setEditSaving] = useState(false);
   const [customDnsResolver, setCustomDnsResolver] = useState("");
@@ -129,6 +130,7 @@ export function UsersPage() {
     setEditExpireDays("");
     setEditIpLimit(String(u.ip_limit));
     setEditResetStrategy(u.reset_strategy || "none");
+    setEditGroupIds([...(u.group_ids ?? [])]);
     setEditRotateToken(false);
     try {
       const bound = await opsApi.userBindings(u.id);
@@ -151,13 +153,14 @@ export function UsersPage() {
         ip_limit: Math.max(0, Number(editIpLimit) || 0),
         reset_strategy: editResetStrategy,
         inbound_ids: editInboundIds,
+        group_ids: editGroupIds,
         rotate_token: editRotateToken,
       });
-      toast.success(`Updated client '${editUser.username}'`);
+      toast.success(t("Updated client '{name}'", { name: editUser.username }));
       setEditUser(null);
       void refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update client");
+      toast.error(err instanceof Error ? err.message : t("Failed to update client"));
     } finally {
       setEditSaving(false);
     }
@@ -175,6 +178,16 @@ export function UsersPage() {
   const [ipLimit, setIpLimit] = useState("2");
   const [resetStrategy, setResetStrategy] = useState("monthly");
   const [chosenInbounds, setChosenInbounds] = useState<Set<string>>(new Set());
+  const [chosenGroupIds, setChosenGroupIds] = useState<Set<string>>(new Set());
+  const [groupFilter, setGroupFilter] = useState<string>("all");
+
+  const groupNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const g of inboundGroups ?? []) {
+      map.set(g.id, g.name);
+    }
+    return map;
+  }, [inboundGroups]);
 
   const userStats = useMemo(() => {
     const list = users ?? [];
@@ -205,10 +218,11 @@ export function UsersPage() {
       } else if (statusFilter !== "all" && u.status !== statusFilter) {
         return false;
       }
+      if (groupFilter !== "all" && !(u.group_ids ?? []).includes(groupFilter)) return false;
       if (q && !u.username.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [users, statusFilter, search]);
+  }, [users, statusFilter, groupFilter, search]);
 
   const effectivePageSize = pageSize === 0 ? Math.max(1, filtered.length) : pageSize;
   const totalPages = Math.max(1, Math.ceil(filtered.length / effectivePageSize));
@@ -259,11 +273,11 @@ export function UsersPage() {
     if (ids.length === 0) return;
     try {
       await opsApi.bulkUserAction(ids, action);
-      toast.success(`Applied '${action}' to ${ids.length} client(s)`);
+      toast.success(t("Applied '{action}' to {count} client(s)", { action, count: ids.length }));
       setSelectedIds(new Set());
       void refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Bulk action failed");
+      toast.error(err instanceof Error ? err.message : t("Bulk action failed"));
     }
   };
 
@@ -287,12 +301,14 @@ export function UsersPage() {
         ip_limit: Number(ipLimit) || 0,
         reset_strategy: resetStrategy,
         inbound_ids: Array.from(chosenInbounds),
+        group_ids: Array.from(chosenGroupIds),
       });
       setUsername("");
       setEmail("");
       setChosenInbounds(new Set());
+      setChosenGroupIds(new Set());
       setCreateOpen(false);
-      toast.success(`Client '${created.username}' created`);
+      toast.success(t("Client '{name}' created", { name: created.username }));
       void refetch();
       void openInfoModal(created);
     } catch (err) {
@@ -308,10 +324,10 @@ export function UsersPage() {
     const ok = await copyToClipboard(`${baseOrigin}/sub/${token}`);
     if (ok) {
       setCopiedSub(true);
-      toast.success("Subscription link copied");
+      toast.success(t("Subscription link copied"));
       setTimeout(() => setCopiedSub(false), 1800);
     } else {
-      toast.error("Failed to copy link");
+      toast.error(t("Failed to copy link"));
     }
   };
 
@@ -423,14 +439,30 @@ export function UsersPage() {
           })}
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="h-3.5 w-3.5 text-[#6E6E6E] absolute start-3 top-1/2 -translate-y-1/2" />
-          <Input
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            placeholder={t("users.search")}
-            className="ps-9 h-9 text-xs"
-          />
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          {(inboundGroups ?? []).length > 0 && (
+            <AppSelect
+              value={groupFilter}
+              onValueChange={(v) => { setGroupFilter(v); setPage(1); }}
+              className="h-9 w-44 text-xs"
+              options={[
+                { value: "all", label: t("groups.allGroups") },
+                ...(inboundGroups ?? []).map((g) => ({
+                  value: g.id,
+                  label: `${g.name} (${g.user_count ?? g.user_ids?.length ?? 0})`,
+                })),
+              ]}
+            />
+          )}
+          <div className="relative w-full sm:w-64">
+            <Search className="h-3.5 w-3.5 text-[#6E6E6E] absolute start-3 top-1/2 -translate-y-1/2" />
+            <Input
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              placeholder={t("users.search")}
+              className="ps-9 h-9 text-xs"
+            />
+          </div>
         </div>
       </motion.div>
 
@@ -648,6 +680,19 @@ export function UsersPage() {
                           )}
                         </div>
                         {u.email && <div className="text-[11px] text-[#6E6E6E]">{u.email}</div>}
+                        {(u.group_ids ?? []).length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {(u.group_ids ?? []).map((gid) => {
+                              const gName = groupNameMap.get(gid);
+                              if (!gName) return null;
+                              return (
+                                <Badge key={gid} tone="blue" className="px-1.5 py-0 text-[10px]">
+                                  {gName}
+                                </Badge>
+                              );
+                            })}
+                          </div>
+                        )}
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
                         <div className="flex items-center gap-2">
@@ -700,7 +745,7 @@ export function UsersPage() {
                             variant="ghost"
                             onClick={async () => {
                               await opsApi.bulkUserAction([u.id], "delete");
-                              toast.success(`Client '${u.username}' deleted`);
+                              toast.success(t("Client '{name}' deleted", { name: u.username }));
                               void refetch();
                             }}
                             title={t("Delete client")}
@@ -875,16 +920,32 @@ export function UsersPage() {
                     <label className="text-xs font-medium text-[#6E6E6E]">{t("users.boundInbounds")}</label>
                     {(inboundGroups ?? []).length > 0 && (
                       <div className="flex flex-wrap gap-1.5">
-                        {(inboundGroups ?? []).map((g) => (
-                          <button
-                            key={g.id}
-                            type="button"
-                            onClick={() => setEditInboundIds(g.inbound_ids)}
-                            className="rounded-md border border-[#007BB5]/50 bg-[#161616] px-2 py-1 text-[11px] text-[#FDFDFD] hover:bg-[#007BB5] transition-colors cursor-pointer"
-                          >
-                            {g.name} ({g.inbound_ids.length})
-                          </button>
-                        ))}
+                        {(inboundGroups ?? []).map((g) => {
+                          const assigned = editGroupIds.includes(g.id);
+                          return (
+                            <button
+                              key={g.id}
+                              type="button"
+                              onClick={() => {
+                                setEditGroupIds((prev) =>
+                                  assigned ? prev.filter((x) => x !== g.id) : [...prev, g.id],
+                                );
+                                if (!assigned) {
+                                  setEditInboundIds((prev) =>
+                                    Array.from(new Set([...prev, ...g.inbound_ids])),
+                                  );
+                                }
+                              }}
+                              className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                                assigned
+                                  ? "bg-[#007BB5] text-[#FDFDFD] border border-[#007BB5]"
+                                  : "border border-[#007BB5]/50 bg-[#161616] text-[#FDFDFD] hover:bg-[#007BB5]/30"
+                              }`}
+                            >
+                              {g.name} ({g.inbound_ids.length})
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                     <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-[#6E6E6E]/25 bg-[#1D1D1D] p-3">
@@ -976,7 +1037,7 @@ export function UsersPage() {
                           setExpireDate(defaultDateInDays(p.expire_days));
                           setIpLimit(String(p.ip_limit));
                           setResetStrategy(p.reset_strategy);
-                          toast.info(`Applied preset '${p.name}'`);
+                          toast.info(t("Applied preset '{name}'", { name: p.name }));
                         }}
                       >
                         {p.name}
@@ -1088,16 +1149,33 @@ export function UsersPage() {
                       {(inboundGroups ?? []).length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 pb-1">
                       <span className="text-[11px] text-[#6E6E6E]">{t("users.inboundGroups")}:</span>
-                      {(inboundGroups ?? []).map((g) => (
-                        <button
-                          key={g.id}
-                          type="button"
-                          onClick={() => setChosenInbounds(new Set(g.inbound_ids))}
-                          className="rounded-md border border-[#007BB5]/50 bg-[#161616] px-2.5 py-1 text-[11px] text-[#FDFDFD] hover:bg-[#007BB5] transition-colors cursor-pointer"
-                        >
-                          {g.name} ({g.inbound_ids.length})
-                        </button>
-                      ))}
+                      {(inboundGroups ?? []).map((g) => {
+                        const assigned = chosenGroupIds.has(g.id);
+                        return (
+                          <button
+                            key={g.id}
+                            type="button"
+                            onClick={() => {
+                              setChosenGroupIds((prev) => {
+                                const next = new Set(prev);
+                                if (next.has(g.id)) next.delete(g.id);
+                                else next.add(g.id);
+                                return next;
+                              });
+                              if (!assigned) {
+                                setChosenInbounds((prev) => new Set([...prev, ...g.inbound_ids]));
+                              }
+                            }}
+                            className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                              assigned
+                                ? "bg-[#007BB5] text-[#FDFDFD] border border-[#007BB5]"
+                                : "border border-[#007BB5]/50 bg-[#161616] text-[#FDFDFD] hover:bg-[#007BB5]/30"
+                            }`}
+                          >
+                            {g.name} ({g.inbound_ids.length})
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto rounded-lg bg-[#161616] p-2.5">

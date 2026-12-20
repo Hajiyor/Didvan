@@ -22,6 +22,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Drawer } from "vaul";
+import { useI18n } from "@/lib/i18n";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { CopyableField } from "@/components/ui/origin-inputs";
 import { Badge, Button, Card, InlineAlert, Input } from "@/components/ui/primitives";
@@ -237,6 +238,7 @@ function SubPageSkeleton() {
 }
 
 export function PublicPortalPage({ token }: { token: string }) {
+  const { t } = useI18n();
   const [selectedFormat, setSelectedFormat] = useState<SubFormatKey>("auto");
   const [selectedPlatform, setSelectedPlatform] = useState<PlatformKey>("all");
   const [protocolFilter, setProtocolFilter] = useState<string>("all");
@@ -341,9 +343,9 @@ export function PublicPortalPage({ token }: { token: string }) {
   const copySubLink = async () => {
     const ok = await copyToClipboard(activeFormatUrl);
     if (ok) {
-      toast.success("Copied Subscription URL");
+      toast.success(t("Copied Subscription URL"));
     } else {
-      toast.error("Clipboard write failed");
+      toast.error(t("Clipboard write failed"));
     }
   };
 
@@ -364,12 +366,12 @@ export function PublicPortalPage({ token }: { token: string }) {
     const ok = await copyToClipboard(resolved);
     if (ok) {
       setCopiedUriTag(item.tag);
-      toast.success(`Copied ${item.tag}`);
+      toast.success(t("Copied {label}", { label: item.tag }));
       setTimeout(() => {
         setCopiedUriTag((prev) => (prev === item.tag ? null : prev));
       }, 1600);
     } else {
-      toast.error("Clipboard write failed");
+      toast.error(t("Clipboard write failed"));
     }
   };
 

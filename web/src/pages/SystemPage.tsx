@@ -69,10 +69,10 @@ export function SystemPage() {
       a.download = res.snapshot.filename;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success(`Encrypted backup ${res.snapshot.filename} downloaded`);
+      toast.success(t("Encrypted backup {filename} downloaded", { filename: res.snapshot.filename }));
       void refetchBackups();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Backup failed");
+      setErrorMsg(err instanceof Error ? err.message : t("Backup failed"));
     }
   };
 
@@ -93,10 +93,10 @@ export function SystemPage() {
       });
       setS3AccessKey("");
       setS3SecretKey("");
-      toast.success("Automated backup schedule updated");
+      toast.success(t("Automated backup schedule updated"));
       void refetchSchedule();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to save backup schedule");
+      setErrorMsg(err instanceof Error ? err.message : t("Failed to save backup schedule"));
     } finally {
       setSavingSched(false);
     }
@@ -108,9 +108,9 @@ export function SystemPage() {
     try {
       const text = await file.text();
       setRestorePayload(text.trim());
-      toast.info(`Loaded ${file.name} — click Restore Backup to apply`);
+      toast.info(t("Loaded {name} — click Restore Backup to apply", { name: file.name }));
     } catch {
-      toast.error("Failed to read backup file");
+      toast.error(t("Failed to read backup file"));
     }
   };
 
@@ -123,7 +123,12 @@ export function SystemPage() {
       const res = await systemApi.restoreBackup(restorePayload);
       setRestorePayload("");
       toast.success(
-        `Restored ${res.restored_inbounds} inbounds, ${res.restored_users} clients, ${res.restored_outbounds} outbounds, ${res.restored_rules} rules`,
+        t("Restored {inbounds} inbounds, {users} clients, {outbounds} outbounds, {rules} rules", {
+          inbounds: res.restored_inbounds,
+          users: res.restored_users,
+          outbounds: res.restored_outbounds,
+          rules: res.restored_rules,
+        }),
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Backup restore failed");
@@ -138,7 +143,11 @@ export function SystemPage() {
     try {
       const res = await systemApi.migratePanel(sourcePanel, migratePayload);
       toast.success(
-        `Migrated ${res.imported_users} user(s) and ${res.imported_inbounds} inbound(s) from ${sourcePanel}`,
+        t("Migrated {users} user(s) and {inbounds} inbound(s) from {source}", {
+          users: res.imported_users,
+          inbounds: res.imported_inbounds,
+          source: sourcePanel,
+        }),
       );
       setMigratePayload("");
     } catch (err) {

@@ -14,7 +14,7 @@ import { AppShell } from "@/components/app-shell";
 import { CommandPalette } from "@/components/command-palette";
 import { useTelemetry } from "@/hooks/useTelemetry";
 import { api, getBasePath, setCsrfToken, stripBasePath } from "@/lib/api";
-import { I18nProvider } from "@/lib/i18n";
+import { I18nProvider, useI18n } from "@/lib/i18n";
 import { PAGE_VARIANTS } from "@/lib/motion";
 import { AuthPage } from "@/pages/AuthPage";
 import { OverviewPage } from "@/pages/OverviewPage";
@@ -102,6 +102,9 @@ const PublicPortalPage = lazyWithReload(() =>
 const SecurityPage = lazyWithReload(() =>
   import("@/pages/SecurityPage").then((m) => ({ default: m.SecurityPage })),
 );
+const GroupsPage = lazyWithReload(() =>
+  import("@/pages/GroupsPage").then((m) => ({ default: m.GroupsPage })),
+);
 const ZurvanPage = lazyWithReload(() =>
   import("@/pages/ZurvanPage").then((m) => ({ default: m.ZurvanPage })),
 );
@@ -150,6 +153,7 @@ function RootLayout() {
 }
 
 function AuthenticatedLayout({ pathname }: { pathname: string }) {
+  const { t } = useI18n();
   const [cmdOpen, setCmdOpen] = useState(false);
 
   const { data: authStatus, isLoading, refetch } = useQuery({
@@ -197,15 +201,16 @@ function AuthenticatedLayout({ pathname }: { pathname: string }) {
     try {
       await api.logout();
       setCsrfToken(null);
-      toast.info("Signed out");
+      toast.info(t("Signed out"));
       void refetch();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Logout failed");
+      toast.error(err instanceof Error ? err.message : t("Logout failed"));
     }
   };
 
   const renderPage = () => {
     if (pathname === "/inbounds") return <InboundsPage />;
+    if (pathname === "/groups") return <GroupsPage />;
     if (pathname === "/outbounds") return <OutboundsPage />;
     if (pathname === "/routing") return <RoutingPage />;
     if (pathname === "/config") return <ConfigIdePage />;
@@ -267,13 +272,13 @@ function AuthenticatedLayout({ pathname }: { pathname: string }) {
         onNavigate={navigateTo}
         onRunKeygen={() => {
           navigateTo("/zurvan");
-          toast.info("Opened Zurvan Credential Workshop");
+          toast.info(t("Opened Zurvan Credential Workshop"));
         }}
         onRestartCore={() => {
           void api
             .zurvanRestart()
-            .then(() => toast.success("Zurvan Core restarted"))
-            .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Restart failed"));
+            .then(() => toast.success(t("Zurvan Core restarted")))
+            .catch((e: unknown) => toast.error(e instanceof Error ? e.message : t("Restart failed")));
         }}
       />
     </>
@@ -283,6 +288,7 @@ function AuthenticatedLayout({ pathname }: { pathname: string }) {
 const rootRoute = createRootRoute({ component: RootLayout });
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: () => null });
 const inboundsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/inbounds", component: () => null });
+const groupsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/groups", component: () => null });
 const outboundsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/outbounds", component: () => null });
 const routingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/routing", component: () => null });
 const configRoute = createRoute({ getParentRoute: () => rootRoute, path: "/config", component: () => null });
@@ -302,6 +308,7 @@ const securityRoute = createRoute({ getParentRoute: () => rootRoute, path: "/sec
 const routeTree = rootRoute.addChildren([
   indexRoute,
   inboundsRoute,
+  groupsRoute,
   outboundsRoute,
   routingRoute,
   configRoute,
@@ -350,34 +357,47 @@ const router = createRouter({
   defaultErrorComponent: RouterErrorFallback,
 });
 
+function ThemedToaster() {
+  const { dir } = useI18n();
+  const isRtl = dir === "rtl";
+
+  return (
+    <Toaster
+      dir={dir}
+      theme="dark"
+      position={isRtl ? "bottom-left" : "bottom-right"}
+      closeButton
+      toastOptions={{
+        style: {
+          border: "none",
+          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.45)",
+          fontFamily: "var(--font-sans)",
+          paddingInlineEnd: "2.25rem",
+        },
+        classNames: {
+          toast: "!border-0 !bg-[#007BB5] !text-[#FDFDFD]",
+          title: "!text-current !font-medium !text-start",
+          description: "!text-current !opacity-90 !text-start",
+          success: "!border-0 !bg-[#007BB5] !text-[#FDFDFD]",
+          info: "!border-0 !bg-[#007BB5] !text-[#FDFDFD]",
+          warning: "!border-0 !bg-[#F08700] !text-[#1D1D1D]",
+          error: "!border-0 !bg-[#F08700] !text-[#1D1D1D]",
+          closeButton: isRtl
+            ? "!border-0 !bg-transparent !text-current hover:!bg-black/15 !right-auto !left-2 !top-2 !transform-none"
+            : "!border-0 !bg-transparent !text-current hover:!bg-black/15 !left-auto !right-2 !top-2 !transform-none",
+        },
+      }}
+    />
+  );
+}
+
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <I18nProvider>
         <QueryClientProvider client={queryClient}>
           <RouterProvider router={router} />
-          <Toaster
-            theme="dark"
-            position="bottom-right"
-            closeButton
-            toastOptions={{
-              style: {
-                border: "none",
-                boxShadow: "0 10px 30px rgba(0, 0, 0, 0.45)",
-              },
-              classNames: {
-                toast: "!border-0 !bg-[#007BB5] !text-[#FDFDFD]",
-                title: "!text-current !font-medium",
-                description: "!text-current !opacity-90",
-                success: "!border-0 !bg-[#007BB5] !text-[#FDFDFD]",
-                info: "!border-0 !bg-[#007BB5] !text-[#FDFDFD]",
-                warning: "!border-0 !bg-[#F08700] !text-[#1D1D1D]",
-                error: "!border-0 !bg-[#F08700] !text-[#1D1D1D]",
-                closeButton:
-                  "!border-0 !bg-transparent !text-current hover:!bg-black/15 !left-auto !right-2 !top-2 !transform-none",
-              },
-            }}
-          />
+          <ThemedToaster />
         </QueryClientProvider>
       </I18nProvider>
     </MotionConfig>

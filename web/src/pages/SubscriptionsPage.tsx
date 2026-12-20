@@ -42,10 +42,10 @@ export function SubscriptionsPage() {
         ip_limit: Number(ipLimit) || 0,
       });
       setUsername("");
-      toast.success("Subscription profile created");
+      toast.success(t("Subscription profile created"));
       void refetch();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to create subscription";
+      const msg = err instanceof Error ? err.message : t("Failed to create subscription");
       setErrorMsg(msg);
       toast.error(msg);
     }
@@ -143,7 +143,7 @@ export function SubscriptionsPage() {
                       variant="ghost"
                       onClick={async () => {
                         await proxyApi.deleteSubscription(sub.id);
-                        toast.success("Subscription deleted");
+                        toast.success(t("Subscription deleted"));
                         void refetch();
                       }}
                     >

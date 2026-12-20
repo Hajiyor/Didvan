@@ -111,7 +111,7 @@ export function NodesPage() {
         lat: city.lat,
         lon: city.lon,
       });
-      toast.success(`Edge node '${name}' registered`);
+      toast.success(t("Edge node '{name}' registered", { name }));
       setName("");
       void refetch();
     } catch (err) {
@@ -253,7 +253,7 @@ export function NodesPage() {
                       variant="ghost"
                       onClick={async () => {
                         await opsApi.deleteNode(n.id);
-                        toast.success(`Removed node '${n.name}'`);
+                        toast.success(t("Removed node '{name}'", { name: n.name }));
                         void refetch();
                       }}
                     >

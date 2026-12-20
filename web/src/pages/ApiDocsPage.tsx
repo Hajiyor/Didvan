@@ -345,6 +345,7 @@ function EndpointBlock({
   apiKey: string;
   onApiKeyChange: (v: string) => void;
 }) {
+  const { t } = useI18n();
   const [lang, setLang] = useState<"curl" | "typescript" | "rust" | "response">("curl");
   const [copied, setCopied] = useState(false);
   const [tryOpen, setTryOpen] = useState(false);
@@ -374,17 +375,17 @@ function EndpointBlock({
     const ok = await copyToClipboard(code);
     if (ok) {
       setCopied(true);
-      toast.success("Code copied");
+      toast.success(t("Code copied"));
       setTimeout(() => setCopied(false), 1500);
     } else {
-      toast.error("Copy failed");
+      toast.error(t("Copy failed"));
     }
   };
 
   const onRunPlayground = async () => {
     const cleanPath = reqPath.trim();
     if (!cleanPath.startsWith("/") || cleanPath.startsWith("//")) {
-      toast.error("Playground requests must use a same-origin relative path starting with /");
+      toast.error(t("Playground requests must use a same-origin relative path starting with /"));
       return;
     }
     setRunning(true);
@@ -421,11 +422,11 @@ function EndpointBlock({
           formatted = raw;
         }
       } else {
-        formatted = "(Empty Response Body)";
+        formatted = t("(Empty Response Body)");
       }
       setLiveResult({
         status: res.status,
-        statusText: res.statusText || (res.ok ? "OK" : "Error"),
+        statusText: res.statusText || (res.ok ? "OK" : t("Error")),
         durationMs: elapsed,
         body: formatted,
       });
@@ -433,9 +434,9 @@ function EndpointBlock({
       const elapsed = Math.round(performance.now() - start);
       setLiveResult({
         status: 0,
-        statusText: "Network Error",
+        statusText: t("Network Error"),
         durationMs: elapsed,
-        body: err instanceof Error ? err.message : "Request failed",
+        body: err instanceof Error ? err.message : t("Request failed"),
       });
     } finally {
       setRunning(false);
@@ -446,10 +447,10 @@ function EndpointBlock({
     <section id={ep.id} className="scroll-mt-20 space-y-4 pt-6 border-t border-[#6E6E6E]/25">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-semibold text-[#FDFDFD]">{ep.title}</h3>
+          <h3 className="text-base font-semibold text-[#FDFDFD]">{t(ep.title)}</h3>
           <div className="flex items-center gap-2">
             <Badge tone="grey" className="text-[11px]">
-              Role: {ep.role}
+              {t("Role")}: {t(ep.role)}
             </Badge>
             <motion.button
               type="button"
@@ -463,15 +464,15 @@ function EndpointBlock({
               }`}
             >
               {tryOpen ? <X className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-              {tryOpen ? "Close Playground" : "Try It"}
+              {tryOpen ? t("Close Playground") : t("Try It")}
             </motion.button>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 rounded-lg bg-[#161616] px-3 py-2 font-mono text-xs">
+        <div className="flex flex-wrap items-center gap-2.5 rounded-lg bg-[#161616] px-3 py-2 font-mono text-xs" dir="ltr">
           <MethodBadge method={ep.method} />
           <span className="text-[#FDFDFD]">{ep.path}</span>
         </div>
-        <p className="text-sm text-[#FDFDFD]/75 leading-relaxed">{ep.summary}</p>
+        <p className="text-sm text-[#FDFDFD]/75 leading-relaxed">{t(ep.summary)}</p>
       </div>
 
       <AnimatePresence initial={false}>
@@ -486,15 +487,15 @@ function EndpointBlock({
           >
             <div className="rounded-xl border border-[#007BB5]/45 bg-[#242424] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs font-semibold text-[#FDFDFD]">Interactive API Playground</div>
+                <div className="text-xs font-semibold text-[#FDFDFD]">{t("Interactive API Playground")}</div>
                 <div className="flex flex-wrap items-center gap-2">
                   <AppSelect
                     value={authMode}
                     onValueChange={(v) => onAuthModeChange(v as "session" | "api_key")}
                     className="h-8 w-44 text-xs"
                     options={[
-                      { value: "session", label: "Active Panel Session" },
-                      { value: "api_key", label: "Custom API Key" },
+                      { value: "session", label: t("Active Panel Session") },
+                      { value: "api_key", label: t("Custom API Key") },
                     ]}
                   />
                   {authMode === "api_key" && (
@@ -522,13 +523,13 @@ function EndpointBlock({
                   onClick={() => void onRunPlayground()}
                 >
                   <Send className="h-3.5 w-3.5" />
-                  {running ? "Sending..." : "Send Request"}
+                  {running ? t("Sending...") : t("Send Request")}
                 </Button>
               </div>
 
               {ep.method !== "GET" && ep.method !== "DELETE" && (
                 <div className="space-y-1">
-                  <label className="text-[11px] font-medium text-[#6E6E6E]">Request Body (JSON)</label>
+                  <label className="text-[11px] font-medium text-[#6E6E6E]">{t("Request Body (JSON)")}</label>
                   <textarea
                     rows={5}
                     value={reqBody}
@@ -560,7 +561,7 @@ function EndpointBlock({
                           setCopiedRes(true);
                           setTimeout(() => setCopiedRes(false), 1500);
                         } else {
-                          toast.error("Copy failed");
+                          toast.error(t("Copy failed"));
                         }
                       }}
                       className="inline-flex items-center gap-1 text-xs text-[#FDFDFD]/75 hover:text-[#FDFDFD] border-0 bg-transparent cursor-pointer"
@@ -570,10 +571,10 @@ function EndpointBlock({
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
-                      {copiedRes ? "Copied" : "Copy"}
+                      {copiedRes ? t("Copied") : t("Copy")}
                     </motion.button>
                   </div>
-                  <pre className="p-3.5 text-xs font-mono text-[#FDFDFD]/90 overflow-x-auto max-h-80 leading-relaxed">
+                  <pre dir="ltr" className="p-3.5 text-xs font-mono text-[#FDFDFD]/90 overflow-x-auto max-h-80 leading-relaxed text-left">
                     {liveResult.body}
                   </pre>
                 </div>
@@ -588,10 +589,10 @@ function EndpointBlock({
           <table className="w-full text-xs text-start">
             <thead className="border-b border-[#6E6E6E]/25 text-[#6E6E6E] bg-[#242424]/70">
               <tr>
-                <th className="px-3.5 py-2.5 text-start font-medium">Field</th>
-                <th className="px-3.5 py-2.5 text-start font-medium">Type</th>
-                <th className="px-3.5 py-2.5 text-start font-medium">Required</th>
-                <th className="px-3.5 py-2.5 text-start font-medium">Description</th>
+                <th className="px-3.5 py-2.5 text-start font-medium">{t("Field")}</th>
+                <th className="px-3.5 py-2.5 text-start font-medium">{t("Type")}</th>
+                <th className="px-3.5 py-2.5 text-start font-medium">{t("Required")}</th>
+                <th className="px-3.5 py-2.5 text-start font-medium">{t("Description")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#6E6E6E]/20">
@@ -600,9 +601,9 @@ function EndpointBlock({
                   <td className="px-3.5 py-2.5 font-mono text-[#007BB5]">{p.field}</td>
                   <td className="px-3.5 py-2.5 font-mono text-[#FDFDFD]/80">{p.type}</td>
                   <td className="px-3.5 py-2.5">
-                    <Badge tone={p.required === "Yes" ? "blue" : "grey"}>{p.required}</Badge>
+                    <Badge tone={p.required === "Yes" ? "blue" : "grey"}>{t(p.required)}</Badge>
                   </td>
-                  <td className="px-3.5 py-2.5 text-[#FDFDFD]/75">{p.description}</td>
+                  <td className="px-3.5 py-2.5 text-[#FDFDFD]/75">{t(p.description)}</td>
                 </tr>
               ))}
             </tbody>
@@ -618,15 +619,15 @@ function EndpointBlock({
                 { id: "curl", label: "cURL" },
                 { id: "typescript", label: "TypeScript" },
                 { id: "rust", label: "Rust" },
-                { id: "response", label: "Response" },
+                { id: "response", label: t("Response") },
               ] as const
-            ).map((t) => {
-              const active = lang === t.id;
+            ).map((tab) => {
+              const active = lang === tab.id;
               return (
                 <button
-                  key={t.id}
+                  key={tab.id}
                   type="button"
-                  onClick={() => setLang(t.id)}
+                  onClick={() => setLang(tab.id)}
                   className="relative rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer border-0 bg-transparent"
                 >
                   {active && (
@@ -637,7 +638,7 @@ function EndpointBlock({
                     />
                   )}
                   <span className={`relative z-10 ${active ? "text-[#FDFDFD]" : "text-[#FDFDFD]/70"}`}>
-                    {t.label}
+                    {tab.label}
                   </span>
                 </button>
               );
@@ -651,10 +652,10 @@ function EndpointBlock({
             className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-[#FDFDFD]/75 hover:text-[#FDFDFD] border-0 bg-transparent cursor-pointer"
           >
             {copied ? <Check className="h-3.5 w-3.5 text-[#007BB5]" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? "Copied" : "Copy"}
+            {copied ? t("Copied") : t("Copy")}
           </motion.button>
         </div>
-        <pre className="p-4 text-xs font-mono text-[#FDFDFD]/90 overflow-x-auto leading-relaxed">
+        <pre dir="ltr" className="p-4 text-xs font-mono text-[#FDFDFD]/90 overflow-x-auto leading-relaxed text-left">
           {code}
         </pre>
       </div>
@@ -677,7 +678,7 @@ export function ApiDocsPage() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-semibold text-[#FDFDFD]">
             <BookOpen className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
-            API Reference
+            {t("API Reference")}
           </div>
           <a
             href="/api/v1/openapi.json"
@@ -692,7 +693,7 @@ export function ApiDocsPage() {
         <nav className="space-y-4">
           {groups.map((grp) => (
             <div key={grp} className="space-y-1">
-              <div className="px-2.5 text-[11px] font-semibold text-[#6E6E6E]">{grp}</div>
+              <div className="px-2.5 text-[11px] font-semibold text-[#6E6E6E]">{t(grp)}</div>
               {DOC_SECTIONS.filter((s) => s.group === grp).map((sec) => {
                 const active = sec.id === activeId;
                 return (
@@ -713,7 +714,7 @@ export function ApiDocsPage() {
                         className="absolute inset-0 rounded-lg bg-[#007BB5]"
                       />
                     )}
-                    <span className="relative z-10">{sec.title}</span>
+                    <span className="relative z-10">{t(sec.title)}</span>
                   </motion.button>
                 );
               })}
@@ -738,7 +739,7 @@ export function ApiDocsPage() {
                 {t(current.title)}
               </h1>
               <p className="text-sm text-[#FDFDFD]/75 leading-relaxed">
-                {current.intro}
+                {t(current.intro)}
               </p>
             </div>
 
@@ -756,9 +757,9 @@ export function ApiDocsPage() {
                   <Terminal className="h-4 w-4 shrink-0 mt-0.5 text-[#007BB5]" strokeWidth={2} />
                 )}
                 <div className="space-y-1">
-                  <div className="font-semibold">{current.callout.title}</div>
+                  <div className="font-semibold">{t(current.callout.title)}</div>
                   <div className={current.callout.tone === "orange" ? "opacity-90" : "text-[#FDFDFD]/80"}>
-                    {current.callout.body}
+                    {t(current.callout.body)}
                   </div>
                 </div>
               </div>
@@ -788,11 +789,16 @@ export function ApiDocsPage() {
                           {row.map((cell, cIdx) => (
                             <td
                               key={cIdx}
+                              dir={cIdx === 0 && current.id !== "authentication" ? "ltr" : undefined}
                               className={`px-4 py-2.5 ${
-                                cIdx === 0 ? "font-mono text-[#007BB5]" : "text-[#FDFDFD]/80"
+                                cIdx === 0
+                                  ? current.id === "authentication"
+                                    ? "font-medium text-[#007BB5]"
+                                    : "font-mono text-[#007BB5] text-start"
+                                  : "text-[#FDFDFD]/80"
                               }`}
                             >
-                              {cell}
+                              {cIdx === 0 && current.id !== "authentication" ? cell : t(cell)}
                             </td>
                           ))}
                         </tr>
@@ -820,7 +826,7 @@ export function ApiDocsPage() {
       </div>
 
       <aside className="hidden lg:block lg:w-[210px] xl:w-[230px] shrink-0 lg:sticky lg:top-20 space-y-2.5 border-s border-[#6E6E6E]/25 ps-4">
-        <div className="text-[11px] font-semibold text-[#6E6E6E]">On This Page</div>
+        <div className="text-[11px] font-semibold text-[#6E6E6E]">{t("On This Page")}</div>
         <div className="space-y-1.5 text-xs">
           {current.endpoints.map((ep) => (
             <a
@@ -828,7 +834,7 @@ export function ApiDocsPage() {
               href={`#${ep.id}`}
               className="block text-[#FDFDFD]/70 hover:text-[#007BB5] transition-[color] duration-150 truncate"
             >
-              {ep.title}
+              {t(ep.title)}
             </a>
           ))}
         </div>

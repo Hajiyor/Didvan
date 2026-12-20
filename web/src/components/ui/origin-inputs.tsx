@@ -2,6 +2,7 @@ import { Check, Copy, Eye, EyeOff } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n";
 import { EASE_OUT, SPRING_TACTILE } from "@/lib/motion";
 import { cn, copyToClipboard } from "@/lib/utils";
 
@@ -14,16 +15,17 @@ export function CopyableField({
   value: string;
   mono?: boolean;
 }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
   const onCopy = async () => {
     const ok = await copyToClipboard(value);
     if (ok) {
       setCopied(true);
-      toast.success(`Copied ${label}`);
+      toast.success(t("Copied {label}", { label }));
       setTimeout(() => setCopied(false), 1600);
     } else {
-      toast.error("Clipboard write failed");
+      toast.error(t("Clipboard write failed"));
     }
   };
 

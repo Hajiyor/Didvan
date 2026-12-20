@@ -35,6 +35,26 @@ html[dir="rtl"] {
   font-family: var(--font-sans);
 }
 
+[data-sonner-toaster][dir="rtl"] [data-sonner-toast] {
+  direction: rtl;
+  text-align: right;
+  font-family: var(--font-sans);
+}
+
+[data-sonner-toaster][dir="rtl"] [data-sonner-toast] [data-close-button] {
+  left: 0.5rem;
+  right: auto;
+  top: 0.5rem;
+  transform: none;
+}
+
+[data-sonner-toaster][dir="ltr"] [data-sonner-toast] [data-close-button] {
+  right: 0.5rem;
+  left: auto;
+  top: 0.5rem;
+  transform: none;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

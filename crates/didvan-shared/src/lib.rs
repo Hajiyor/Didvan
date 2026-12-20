@@ -687,6 +687,8 @@ pub struct UserRecord {
     pub online: bool,
     #[serde(default)]
     pub active_connections: u32,
+    #[serde(default)]
+    pub group_ids: Vec<Uuid>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -703,6 +705,8 @@ pub struct CreateUserRequest {
     pub reset_strategy: String,
     #[serde(default)]
     pub inbound_ids: Vec<Uuid>,
+    #[serde(default)]
+    pub group_ids: Vec<Uuid>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -715,6 +719,7 @@ pub struct UpdateUserRequest {
     pub ip_limit: Option<i32>,
     pub reset_strategy: Option<String>,
     pub inbound_ids: Option<Vec<Uuid>>,
+    pub group_ids: Option<Vec<Uuid>>,
     pub rotate_token: Option<bool>,
 }
 
@@ -1154,6 +1159,12 @@ pub struct InboundGroupRecord {
     pub name: String,
     pub description: String,
     pub inbound_ids: Vec<Uuid>,
+    #[serde(default)]
+    pub user_ids: Vec<Uuid>,
+    #[serde(default)]
+    pub user_count: i64,
+    #[serde(default)]
+    pub traffic_used_bytes: i64,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -1166,4 +1177,12 @@ pub struct UpsertInboundGroupRequest {
     pub description: String,
     #[serde(default)]
     pub inbound_ids: Vec<Uuid>,
+    pub user_ids: Option<Vec<Uuid>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SetGroupUsersRequest {
+    #[serde(default)]
+    pub user_ids: Vec<Uuid>,
 }

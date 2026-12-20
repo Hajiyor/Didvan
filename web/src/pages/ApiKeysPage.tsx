@@ -30,10 +30,10 @@ export function ApiKeysPage() {
     try {
       const res = await systemApi.createApiKey(keyName, keyScope);
       setCreatedToken(res.raw_token);
-      toast.success("Scoped API key generated");
+      toast.success(t("Scoped API key generated"));
       void refetchKeys();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to create API key");
+      setErrorMsg(err instanceof Error ? err.message : t("Failed to create API key"));
     }
   };
 
@@ -41,10 +41,10 @@ export function ApiKeysPage() {
     const ok = await copyToClipboard(text);
     if (ok) {
       setCopiedSnippet(id);
-      toast.success("Copied to clipboard");
+      toast.success(t("Copied to clipboard"));
       setTimeout(() => setCopiedSnippet(null), 1500);
     } else {
-      toast.error("Clipboard unavailable");
+      toast.error(t("Clipboard unavailable"));
     }
   };
 
@@ -134,7 +134,7 @@ export function ApiKeysPage() {
                   variant="ghost"
                   onClick={async () => {
                     await systemApi.deleteApiKey(k.id);
-                    toast.info("API key revoked");
+                    toast.info(t("API key revoked"));
                     void refetchKeys();
                   }}
                 >

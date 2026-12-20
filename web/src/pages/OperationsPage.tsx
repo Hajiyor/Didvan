@@ -72,10 +72,10 @@ export function OperationsPage() {
         ip_limit: 2,
         reset_strategy: "monthly",
       });
-      toast.success("Plan preset created");
+      toast.success(t("Plan preset created"));
       void refetchPresets();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to create preset");
+      setErrorMsg(err instanceof Error ? err.message : t("Failed to create preset"));
     }
   };
 
@@ -101,10 +101,10 @@ export function OperationsPage() {
       });
       setChTarget("");
       setChSecondary("");
-      toast.success("Notification channel encrypted and saved");
+      toast.success(t("Notification channel encrypted and saved"));
       void refetchChannels();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to save channel");
+      setErrorMsg(err instanceof Error ? err.message : t("Failed to save channel"));
     }
   };
 
@@ -114,7 +114,7 @@ export function OperationsPage() {
     try {
       await opsApi.createBan({ ip_address: banIp, reason: banReason, ttl_minutes: 1440 });
       setBanIp("");
-      toast.success("IP added to blocklist");
+      toast.success(t("IP added to blocklist"));
       void refetchBans();
       void refetchNft();
     } catch (err) {
@@ -132,7 +132,7 @@ export function OperationsPage() {
       });
       setTraceOut(res);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Route trace failed");
+      toast.error(err instanceof Error ? err.message : t("Route trace failed"));
     }
   };
 
@@ -264,10 +264,10 @@ export function OperationsPage() {
                       max_traffic_gb: Number(quotaMaxTrafficGb) || 0,
                       credit_balance: Number(quotaCredit) || 0,
                     });
-                    toast.success("Reseller quota updated");
+                    toast.success(t("Reseller quota updated"));
                     void refetchQuotas();
                   } catch (err) {
-                    setErrorMsg(err instanceof Error ? err.message : "Failed to save quota");
+                    setErrorMsg(err instanceof Error ? err.message : t("Failed to save quota"));
                   }
                 }}
                 className="space-y-3"
@@ -411,9 +411,9 @@ export function OperationsPage() {
                       onClick={async () => {
                         try {
                           await opsApi.testNotification(c.id);
-                          toast.success("Test alert dispatched");
+                          toast.success(t("Test alert dispatched"));
                         } catch (err) {
-                          toast.error(err instanceof Error ? err.message : "Dispatch failed");
+                          toast.error(err instanceof Error ? err.message : t("Dispatch failed"));
                         }
                       }}
                     >
