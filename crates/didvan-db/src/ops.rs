@@ -1060,6 +1060,7 @@ impl Database {
             memory_used_bytes: 0,
             traffic_up_bytes: 0,
             traffic_down_bytes: 0,
+            latency_ms: None,
             last_seen_at: None,
             created_at: now,
         })
@@ -1370,6 +1371,7 @@ fn parse_node_row(row: &sqlx::sqlite::SqliteRow) -> Result<NodeRecord, DbError> 
         memory_used_bytes: u64::try_from(mem_i).unwrap_or(0),
         traffic_up_bytes: u64::try_from(up_i).unwrap_or(0),
         traffic_down_bytes: u64::try_from(down_i).unwrap_or(0),
+        latency_ms: None,
         last_seen_at: seen_str.as_deref().map(parse_dt).transpose()?,
         created_at: parse_dt(&created_str)?,
     })

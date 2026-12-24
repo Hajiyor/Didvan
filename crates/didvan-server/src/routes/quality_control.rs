@@ -149,6 +149,7 @@ pub struct QualityControlReport {
     pub top_users: Vec<TopUserQualityRow>,
 }
 
+#[allow(dead_code)]
 fn is_tunnel_inbound(tag: &str, remark: &str) -> bool {
     let t = tag.to_ascii_lowercase();
     let r = remark.to_ascii_lowercase();
@@ -284,6 +285,24 @@ pub async fn quality_control_report(
     let node_by_id: HashMap<String, &didvan_shared::NodeRecord> =
         nodes.iter().map(|n| (n.id.to_string(), n)).collect();
 
+    // Read configured tunnels strictly from the Nodes / Smart Tunnels table (never guess by string)
+    let smart_tunnel_rows = state.db.list_smart_tunnels_raw().await.unwrap_or_default();
+
+    let mut tunnel_target_to_sources: HashMap<(String, u16), Vec<String>> = HashMap::new();
+    let mut tunnel_source_nodes: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for row in &smart_tunnel_rows {
+        if row.8 == "disabled" {
+            continue;
+        }
+        tunnel_source_nodes.insert(row.2.clone());
+        if let Ok(port_u16) = u16::try_from(row.6) {
+            tunnel_target_to_sources
+                .entry((row.3.clone(), port_u16))
+                .or_default()
+                .push(row.2.clone());
+        }
+    }
+
     let inbound_rows = state
         .db
         .list_raw_traffic_rollups(Some("inbound"), trend_resolution, cutoff_ts.as_deref())
@@ -297,10 +316,13 @@ pub async fn quality_control_report(
         .list_raw_traffic_rollups(None, "hourly", cutoff_ts.as_deref())
         .await?;
 
-    // Map inbound tag -> is_tunnel for trend aggregation
+    // Map inbound tag -> is_tunnel strictly from registered Nodes & Smart Tunnels
     let mut tag_is_tunnel: HashMap<String, bool> = HashMap::new();
     for ib in &inbounds {
-        tag_is_tunnel.insert(ib.tag.clone(), is_tunnel_inbound(&ib.tag, &ib.remark));
+        let nid = ib.node_id.to_string();
+        let is_tun = tunnel_source_nodes.contains(&nid)
+            || tunnel_target_to_sources.contains_key(&(nid, ib.port));
+        tag_is_tunnel.insert(ib.tag.clone(), is_tun);
     }
 
     let mut inbound_period_up: HashMap<String, u64> = HashMap::new();
@@ -315,9 +337,7 @@ pub async fn quality_control_report(
         *inbound_period_up.entry(tag.clone()).or_insert(0) += up;
         *inbound_period_down.entry(tag.clone()).or_insert(0) += down;
 
-        let is_tun = *tag_is_tunnel
-            .get(tag.as_str())
-            .unwrap_or(&is_tunnel_inbound(&tag, ""));
+        let is_tun = *tag_is_tunnel.get(tag.as_str()).unwrap_or(&false);
         let entry = trend_buckets.entry(bucket_ts.clone()).or_insert((0, 0));
         if is_tun {
             entry.0 = entry.0.saturating_add(total);
@@ -360,7 +380,7 @@ pub async fn quality_control_report(
             .unwrap_or_else(|| "unknown".to_owned());
         let node_cc = node_ref.and_then(|n| n.country_code.as_deref());
 
-        let is_tun = is_tunnel_inbound(&ib.tag, &ib.remark);
+        let is_tun = *tag_is_tunnel.get(&ib.tag).unwrap_or(&false);
         let (loc_code, loc_label) = infer_location(&ib.tag, &ib.remark, node_cc);
         let transport = infer_transport(&ib.tag, &ib.remark, &ib.transport_json, &ib.tls_json);
 
@@ -388,6 +408,17 @@ pub async fn quality_control_report(
             }
         }
 
+        if let Some(src_ids) = tunnel_target_to_sources.get(&(node_id_str.clone(), ib.port)) {
+            for src_id in src_ids {
+                let sa = node_agg.entry(src_id.clone()).or_insert((0, 0, 0, 0, 0));
+                sa.0 += 1;
+                if ib.is_enabled {
+                    sa.1 += 1;
+                }
+                sa.2 = sa.2.saturating_add(p_total);
+                sa.4 = sa.4.saturating_add(cum_total);
+            }
+        }
         let na = node_agg.entry(node_id_str).or_insert((0, 0, 0, 0, 0));
         na.0 += 1;
         if ib.is_enabled {

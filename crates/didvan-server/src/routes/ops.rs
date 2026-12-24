@@ -439,10 +439,62 @@ pub async fn list_nodes(
             }
         }
     }
-    // Fallback: if a remote node has 0 reported traffic_up/down, aggregate its inbounds traffic_used_bytes
-    if let Ok(inbounds) = state.db.list_inbounds().await {
-        for node in &mut nodes {
-            if node.traffic_up_bytes == 0 && node.traffic_down_bytes == 0 {
+    // 1. Aggregate tunnel traffic onto relay/source nodes (e.g. Iran relay) and fallback for remote nodes
+    let inbounds = state.db.list_inbounds().await.unwrap_or_default();
+    let smart_tunnels = state.db.list_smart_tunnels_raw().await.unwrap_or_default();
+    let daily_rollups = state
+        .db
+        .list_raw_traffic_rollups(Some("inbound"), "daily", None)
+        .await
+        .unwrap_or_default();
+
+    let mut ib_rollups: std::collections::HashMap<String, (u64, u64)> = std::collections::HashMap::new();
+    for (_et, tag, _bts, up_i, down_i) in &daily_rollups {
+        let e = ib_rollups.entry(tag.clone()).or_insert((0, 0));
+        e.0 = e.0.saturating_add((*up_i).max(0) as u64);
+        e.1 = e.1.saturating_add((*down_i).max(0) as u64);
+    }
+
+    let mut source_to_targets: std::collections::HashMap<String, Vec<(String, u16)>> =
+        std::collections::HashMap::new();
+    let mut source_listen_port: std::collections::HashMap<String, u16> =
+        std::collections::HashMap::new();
+    for row in &smart_tunnels {
+        if row.8 == "disabled" {
+            continue;
+        }
+        if let Ok(lp) = u16::try_from(row.5) {
+            source_listen_port.entry(row.2.clone()).or_insert(lp);
+        }
+        if let Ok(tp) = u16::try_from(row.6) {
+            source_to_targets
+                .entry(row.2.clone())
+                .or_default()
+                .push((row.3.clone(), tp));
+        }
+    }
+
+    for node in &mut nodes {
+        let nid = node.id.to_string();
+        if node.traffic_up_bytes == 0 && node.traffic_down_bytes == 0 {
+            // If this node is a tunnel relay source (e.g. Iran-Tehran), sum real up/down of its tunneled target inbounds
+            if let Some(targets) = source_to_targets.get(&nid) {
+                let mut sum_up: u64 = 0;
+                let mut sum_down: u64 = 0;
+                for ib in &inbounds {
+                    let ib_nid = ib.node_id.to_string();
+                    if targets.iter().any(|(t_nid, t_port)| *t_nid == ib_nid && *t_port == ib.port) {
+                        if let Some((u, d)) = ib_rollups.get(&ib.tag) {
+                            sum_up = sum_up.saturating_add(*u);
+                            sum_down = sum_down.saturating_add(*d);
+                        } else if ib.traffic_used_bytes > 0 {
+                            sum_down = sum_down.saturating_add(ib.traffic_used_bytes as u64);
+                        }
+                    }
+                }
+                node.traffic_up_bytes = sum_up;
+                node.traffic_down_bytes = sum_down;
+            } else {
                 let ib_sum: u64 = inbounds
                     .iter()
                     .filter(|ib| ib.node_id == node.id)
@@ -454,6 +506,91 @@ pub async fn list_nodes(
             }
         }
     }
+
+    // 2. Live cached TCP ping (30s TTL) for every node
+    static NODE_PING_CACHE: std::sync::OnceLock<
+        tokio::sync::Mutex<std::collections::HashMap<Uuid, (std::time::Instant, Option<u64>)>>,
+    > = std::sync::OnceLock::new();
+    let ping_cache = NODE_PING_CACHE.get_or_init(|| tokio::sync::Mutex::new(std::collections::HashMap::new()));
+
+    let mut to_probe: Vec<(usize, Uuid, String, u16)> = Vec::new();
+    {
+        let cache = ping_cache.lock().await;
+        for (idx, node) in nodes.iter_mut().enumerate() {
+            if node.is_local {
+                node.latency_ms = None;
+                continue;
+            }
+            if let Some((at, ms)) = cache.get(&node.id)
+                && at.elapsed() < StdDuration::from_secs(30)
+            {
+                node.latency_ms = *ms;
+                continue;
+            }
+            let nid = node.id.to_string();
+            // Prefer real public IP (if address is loopback like 127.0.0.1, extract public IP from tags_json)
+            let mut host = node.address.trim().to_owned();
+            let mut used_public_tag_ip = false;
+            if host.is_empty() || host == "127.0.0.1" || host == "localhost" || host == "::1" {
+                if let Ok(tags) = serde_json::from_str::<Vec<String>>(&node.tags_json) {
+                    for t in tags {
+                        if let Ok(ip) = t.trim().parse::<std::net::IpAddr>()
+                            && !ip.is_loopback()
+                        {
+                            host = ip.to_string();
+                            used_public_tag_ip = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            let port = if used_public_tag_ip {
+                // Probe an actual open inbound port on the remote node (fallback 443)
+                inbounds
+                    .iter()
+                    .find(|ib| ib.node_id == node.id && ib.is_enabled)
+                    .map(|ib| ib.port)
+                    .unwrap_or(443)
+            } else if let Some(&lp) = source_listen_port.get(&nid) {
+                lp
+            } else if node.api_port > 0 {
+                node.api_port
+            } else {
+                443
+            };
+            if !host.is_empty() {
+                to_probe.push((idx, node.id, host, port));
+            }
+        }
+    }
+
+    if !to_probe.is_empty() {
+        let mut handles = Vec::with_capacity(to_probe.len());
+        for (idx, id, host, port) in to_probe {
+            handles.push(tokio::spawn(async move {
+                let started = std::time::Instant::now();
+                let target = format!("{host}:{port}");
+                let res = tokio::time::timeout(
+                    StdDuration::from_millis(1500),
+                    tokio::net::TcpStream::connect(&target),
+                )
+                .await;
+                let ms = match res {
+                    Ok(Ok(_)) => Some(started.elapsed().as_millis().max(1) as u64),
+                    _ => None,
+                };
+                (idx, id, ms)
+            }));
+        }
+        let mut cache = ping_cache.lock().await;
+        for h in handles {
+            if let Ok((idx, id, ms)) = h.await {
+                nodes[idx].latency_ms = ms;
+                cache.insert(id, (std::time::Instant::now(), ms));
+            }
+        }
+    }
+
     Ok(Json(nodes))
 }
 

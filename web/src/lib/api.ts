@@ -803,6 +803,7 @@ export interface NodeRecord {
   memory_used_bytes?: number;
   traffic_up_bytes?: number;
   traffic_down_bytes?: number;
+  latency_ms?: number | null;
   last_seen_at: string | null;
   created_at: string;
 }

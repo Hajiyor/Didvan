@@ -88,6 +88,7 @@ export function NodesPage() {
   const [tunTargetPort, setTunTargetPort] = useState("443");
   const [tunCreating, setTunCreating] = useState(false);
   const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [expandedTunnelGroups, setExpandedTunnelGroups] = useState<Record<string, boolean>>({});
 
   const openEditNode = (n: any) => {
     setEditingNode(n);
@@ -422,6 +423,11 @@ export function NodesPage() {
                             {formatLabel(n.status)}
                           </Badge>
                           {n.is_local && <Badge tone="grey">{t("Primary")}</Badge>}
+                          {n.latency_ms !== undefined && n.latency_ms !== null && (
+                            <Badge tone={n.latency_ms < 100 ? "blue" : "orange"} className="font-mono">
+                              {n.latency_ms === 0 ? "<1ms" : `${n.latency_ms}ms`}
+                            </Badge>
+                          )}
                         </div>
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs">
                           <span className="font-mono text-[#FDFDFD]/85">
@@ -521,65 +527,138 @@ export function NodesPage() {
             </div>
           ) : (
             <div className="space-y-2.5">
-              {tunnelList.map((tun) => (
-                <div key={tun.id} className="rounded-lg border border-[#6E6E6E]/25 bg-[#161616] p-3.5 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {tun.status === "active" ? (
-                        <CheckCircle2 className="h-4 w-4 text-[#007BB5]" />
-                      ) : (
-                        <TriangleAlert className="h-4 w-4 text-[#F08700]" />
-                      )}
-                      <span className="text-xs font-semibold text-[#FDFDFD]">{tun.name}</span>
-                      <Badge tone={tun.status === "active" ? "blue" : "orange"}>
-                        {tun.status === "active"
-                          ? isFa ? `فعال · ${tun.latency_ms ?? 0}ms` : `Active · ${tun.latency_ms ?? 0}ms`
-                          : tun.status === "degraded"
-                            ? isFa ? "نیاز به اجرای سرویس مبدا" : "Awaiting Source Listener"
-                            : isFa ? "خطا در اتصال" : "Connection Failed"}
-                      </Badge>
-                      <span className="text-[11px] font-mono text-[#6E6E6E]">
-                        {tun.method.toUpperCase()} · {tun.transport.toUpperCase()} · :{tun.listen_port} → :{tun.target_port}
+              {Object.values(
+                tunnelList.reduce<
+                  Record<
+                    string,
+                    {
+                      key: string;
+                      sourceName: string;
+                      targetName: string;
+                      items: typeof tunnelList;
+                    }
+                  >
+                >((acc, tun) => {
+                  const key = `${tun.source_node_id}__${tun.target_node_id}`;
+                  if (!acc[key]) {
+                    acc[key] = {
+                      key,
+                      sourceName: tun.source_node_name || tun.source_node_id,
+                      targetName: tun.target_node_name || tun.target_node_id,
+                      items: [],
+                    };
+                  }
+                  acc[key].items.push(tun);
+                  return acc;
+                }, {})
+              ).map((group) => {
+                const isOpen = !!expandedTunnelGroups[group.key];
+                const activeCount = group.items.filter((t) => t.status === "active").length;
+                const allActive = activeCount === group.items.length;
+                const methods = Array.from(new Set(group.items.map((t) => t.method.toUpperCase()))).join(" / ");
+                const transports = Array.from(new Set(group.items.map((t) => t.transport.toUpperCase()))).join(" / ");
+                const latencies = group.items.map((t) => t.latency_ms).filter((v): v is number => typeof v === "number");
+                const avgLatency = latencies.length > 0 ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : null;
+                return (
+                  <div key={group.key} className="rounded-lg border border-[#6E6E6E]/25 bg-[#161616] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedTunnelGroups((prev) => ({ ...prev, [group.key]: !prev[group.key] }))
+                      }
+                      className="w-full px-4 py-3.5 flex flex-wrap items-center justify-between gap-2 text-start hover:bg-white/[0.03] transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        {allActive ? (
+                          <CheckCircle2 className="h-4 w-4 text-[#007BB5] shrink-0" />
+                        ) : (
+                          <TriangleAlert className="h-4 w-4 text-[#F08700] shrink-0" />
+                        )}
+                        <span className="text-xs font-semibold text-[#FDFDFD]">
+                          {group.sourceName} ⇄ {group.targetName}
+                        </span>
+                        <Badge tone={allActive ? "blue" : "orange"} className="font-mono">
+                          {isFa
+                            ? `${activeCount}/${group.items.length} پورت فعال`
+                            : `${activeCount}/${group.items.length} ports active`}
+                        </Badge>
+                        <span className="text-[11px] font-mono text-[#6E6E6E]">
+                          {methods} · {transports}
+                          {avgLatency !== null ? ` · ~${avgLatency}ms` : ""}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-[#007BB5] font-medium">
+                        {isOpen
+                          ? isFa ? "بستن لیست پورت‌ها ▲" : "Hide ports ▲"
+                          : isFa ? "مشاهده پورت‌های تانل‌شده ▼" : "View tunneled ports ▼"}
                       </span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        disabled={retryingId === tun.id}
-                        onClick={() => void handleRetryTunnel(tun.id)}
-                      >
-                        <RefreshCw className={`h-3.5 w-3.5 ${retryingId === tun.id ? "animate-spin" : ""}`} />
-                        <span>{isFa ? "تلاش مجدد" : "Retry"}</span>
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={async () => {
-                          await opsApi.deleteTunnel(tun.id);
-                          void refetchTunnels();
-                        }}
-                      >
-                        <Trash2 className="h-3.5 w-3.5 text-[#F08700]" />
-                      </Button>
-                    </div>
+                    </button>
+
+                    {isOpen && (
+                      <div className="border-t border-[#6E6E6E]/20 divide-y divide-[#6E6E6E]/15 bg-[#121212]/70">
+                        {group.items.map((tun) => (
+                          <div key={tun.id} className="px-4 py-2.5 space-y-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 flex-wrap">
+                                <span className="font-mono text-xs font-semibold text-[#FDFDFD]">
+                                  :{tun.listen_port} → :{tun.target_port}
+                                </span>
+                                <Badge tone="grey" className="font-mono text-[10px]">
+                                  {tun.transport.toUpperCase()}
+                                </Badge>
+                                <span className="text-[11px] font-mono text-[#6E6E6E]">
+                                  {tun.method.toUpperCase()}
+                                </span>
+                                <Badge tone={tun.status === "active" ? "blue" : "orange"}>
+                                  {tun.status === "active"
+                                    ? isFa ? `فعال · ${tun.latency_ms ?? 0}ms` : `Active · ${tun.latency_ms ?? 0}ms`
+                                    : tun.status === "degraded"
+                                      ? isFa ? "نیاز به اجرای سرویس مبدا" : "Awaiting Source"
+                                      : isFa ? "خطا" : "Failed"}
+                                </Badge>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={retryingId === tun.id}
+                                  onClick={() => void handleRetryTunnel(tun.id)}
+                                >
+                                  <RefreshCw className={`h-3 w-3 ${retryingId === tun.id ? "animate-spin" : ""}`} />
+                                  <span>{isFa ? "تست" : "Test"}</span>
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={async () => {
+                                    await opsApi.deleteTunnel(tun.id);
+                                    void refetchTunnels();
+                                  }}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5 text-[#F08700]" />
+                                </Button>
+                              </div>
+                            </div>
+                            {(tun.diagnostic_hint || tun.last_error) && (
+                              <div className="rounded-md bg-[#F08700]/10 border border-[#F08700]/30 px-2.5 py-1.5 text-[11px] text-[#F08700]">
+                                {tun.diagnostic_hint || tun.last_error}
+                              </div>
+                            )}
+                            <details className="text-[10px]">
+                              <summary className="cursor-pointer text-[#007BB5] hover:underline">
+                                {isFa ? "کانفیگ تانل" : "Tunnel config"}
+                              </summary>
+                              <pre className="mt-1.5 rounded bg-[#1D1D1D] p-2 font-mono text-[10px] text-[#FDFDFD]/85 overflow-x-auto whitespace-pre-wrap">
+                                {tun.config_preview}
+                              </pre>
+                            </details>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  {(tun.diagnostic_hint || tun.last_error) && (
-                    <div className="rounded-md bg-[#F08700]/10 border border-[#F08700]/30 px-3 py-2 text-xs text-[#F08700] space-y-1">
-                      {tun.diagnostic_hint && <div>{tun.diagnostic_hint}</div>}
-                      {tun.last_error && <div className="font-mono text-[10px] opacity-80">{tun.last_error}</div>}
-                    </div>
-                  )}
-                  <details className="text-[11px]">
-                    <summary className="cursor-pointer text-[#007BB5] hover:underline">
-                      {isFa ? "نمایش کانفیگ آماده برای نود مبدا و مقصد" : "Show generated tunnel config"}
-                    </summary>
-                    <pre className="mt-2 rounded-md bg-[#1D1D1D] p-2.5 font-mono text-[11px] text-[#FDFDFD]/85 overflow-x-auto whitespace-pre-wrap">
-                      {tun.config_preview}
-                    </pre>
-                  </details>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>

@@ -878,6 +878,8 @@ pub struct NodeRecord {
     pub traffic_up_bytes: u64,
     #[serde(default)]
     pub traffic_down_bytes: u64,
+    #[serde(default)]
+    pub latency_ms: Option<u64>,
     pub last_seen_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
 }
