@@ -72,6 +72,7 @@ pub fn api_router() -> Router<AppState> {
             get(proxy::list_inbounds).post(proxy::create_inbound),
         )
         .route("/inbounds/preview", post(proxy::preview_inbound))
+        .route("/inbounds/suggest-port", get(proxy::suggest_inbound_port))
         .route(
             "/inbounds/{id}",
             put(proxy::update_inbound).delete(proxy::delete_inbound),

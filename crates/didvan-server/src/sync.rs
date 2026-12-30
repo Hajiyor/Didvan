@@ -62,20 +62,69 @@ pub async fn auto_sync_zurvan(
     {
         let _ = tokio::fs::create_dir_all(parent).await;
     }
+    let previous_config = tokio::fs::read_to_string(config_path).await.ok();
     let tmp_persist = format!("{config_path}.tmp");
-    if tokio::fs::write(&tmp_persist, &config_toml).await.is_ok() {
-        let _ = tokio::fs::rename(&tmp_persist, config_path).await;
-    }
+    tokio::fs::write(&tmp_persist, &config_toml)
+        .await
+        .map_err(|e| ApiError::Internal(format!("failed to write temp zurvan config: {e}")))?;
+    tokio::fs::rename(&tmp_persist, config_path)
+        .await
+        .map_err(|e| ApiError::Internal(format!("failed to commit zurvan config: {e}")))?;
 
     let generation = if state.zurvan.cli.is_available() {
-        let _ = state.zurvan.supervisor.restart().await;
-        tokio::time::sleep(std::time::Duration::from_millis(250)).await;
-        state
-            .zurvan
-            .api
-            .health()
-            .await
-            .map_or(1_i64, |h| i64::try_from(h.generation).unwrap_or(1))
+        let mut startup_err: Option<String> = None;
+        let mut detected_gen: Option<i64> = None;
+
+        if let Err(err) = state.zurvan.supervisor.restart().await {
+            startup_err = Some(err);
+        } else {
+            // Verify core becomes healthy and does not crash right after startup.
+            for _ in 0..6 {
+                let snap = state.zurvan.supervisor.snapshot().await;
+                if snap.state == didvan_shared::SupervisorState::Crashed {
+                    startup_err = Some(
+                        snap.last_error
+                            .unwrap_or_else(|| "zurvan core crashed during startup".to_owned()),
+                    );
+                    break;
+                }
+                if let Ok(h) = state.zurvan.api.health().await {
+                    detected_gen = Some(i64::try_from(h.generation).unwrap_or(1));
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+            }
+            if startup_err.is_none() && detected_gen.is_none() {
+                let snap = state.zurvan.supervisor.snapshot().await;
+                if snap.state == didvan_shared::SupervisorState::Crashed {
+                    startup_err = Some(
+                        snap.last_error
+                            .unwrap_or_else(|| "zurvan core crashed during startup".to_owned()),
+                    );
+                }
+            }
+        }
+
+        if let Some(err) = startup_err {
+            if let Some(prev) = previous_config {
+                let rollback_tmp = format!("{config_path}.rollback.tmp");
+                if tokio::fs::write(&rollback_tmp, &prev).await.is_ok()
+                    && tokio::fs::rename(&rollback_tmp, config_path).await.is_ok()
+                {
+                    let _ = state.zurvan.supervisor.restart().await;
+                }
+            }
+            state.events.publish_alert(
+                AlertSeverity::Critical,
+                "Zurvan Config Rollback",
+                format!("Failed to apply '{summary}': {err}"),
+            );
+            return Err(ApiError::BadRequest(format!(
+                "Zurvan core failed to start with the new configuration ({err}); previous working configuration was restored."
+            )));
+        }
+
+        detected_gen.unwrap_or(1)
     } else if let Ok(generation) = state.zurvan.api.trigger_reload(&config_toml).await {
         i64::try_from(generation).unwrap_or(1)
     } else {

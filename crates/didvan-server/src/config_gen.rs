@@ -519,6 +519,9 @@ fn write_inbound_section(
             if let Some(alpn) = json_str(&settings, "alpn") {
                 let _ = writeln!(out, "alpn = \"{}\"", escape_toml(alpn));
             }
+            if let Some(ta) = json_str(&settings, "target_addr") {
+                let _ = writeln!(out, "target_addr = \"{}\"", escape_toml(ta));
+            }
             let mut entries = Vec::new();
             for u in &active_users {
                 entries.push(format!(

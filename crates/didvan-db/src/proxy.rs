@@ -144,21 +144,40 @@ impl Database {
         Ok(res.rows_affected() > 0)
     }
 
-    pub async fn has_port_conflict(&self, port: u16, exclude_id: Option<Uuid>) -> Result<bool, DbError> {
-        let row = if let Some(ex) = exclude_id {
-            sqlx::query("SELECT COUNT(*) as cnt FROM inbounds WHERE port = ?1 AND is_enabled = 1 AND id != ?2")
+    pub async fn has_port_conflict(
+        &self,
+        listen: &str,
+        port: u16,
+        exclude_id: Option<Uuid>,
+    ) -> Result<bool, DbError> {
+        let rows = if let Some(ex) = exclude_id {
+            sqlx::query("SELECT listen FROM inbounds WHERE port = ?1 AND is_enabled = 1 AND id != ?2")
                 .bind(i64::from(port))
                 .bind(ex.to_string())
-                .fetch_one(self.pool())
+                .fetch_all(self.pool())
                 .await?
         } else {
-            sqlx::query("SELECT COUNT(*) as cnt FROM inbounds WHERE port = ?1 AND is_enabled = 1")
+            sqlx::query("SELECT listen FROM inbounds WHERE port = ?1 AND is_enabled = 1")
                 .bind(i64::from(port))
-                .fetch_one(self.pool())
+                .fetch_all(self.pool())
                 .await?
         };
-        let cnt: i64 = row.try_get("cnt")?;
-        Ok(cnt > 0)
+        fn norm(s: &str) -> &str {
+            let t = s.trim();
+            if t.is_empty() { "0.0.0.0" } else { t }
+        }
+        fn is_wild(s: &str) -> bool {
+            matches!(norm(s), "0.0.0.0" | "::" | "[::]")
+        }
+        let req_listen = norm(listen);
+        for row in rows {
+            let existing: String = row.try_get("listen")?;
+            let ex_listen = norm(&existing);
+            if is_wild(req_listen) || is_wild(ex_listen) || req_listen == ex_listen {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     pub async fn create_inbound(

@@ -36,8 +36,12 @@ impl ZurvanBridge {
     }
 
     pub async fn status(&self) -> ZurvanStatusResponse {
-        let snap = self.supervisor.snapshot().await;
+        let mut snap = self.supervisor.snapshot().await;
         let health = self.api.health().await.ok();
+        if health.is_none() && snap.state == didvan_shared::SupervisorState::Running {
+            // Re-check supervisor in case the process exited while probing health.
+            snap = self.supervisor.snapshot().await;
+        }
         ZurvanStatusResponse {
             supervisor_state: snap.state,
             binary_path: self.supervisor.binary_path().to_owned(),
