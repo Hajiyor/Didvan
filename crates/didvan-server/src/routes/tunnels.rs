@@ -4,11 +4,16 @@ use std::time::{Duration, Instant};
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use chrono::Utc;
 use didvan_shared::{AdminRole, NodeRecord};
+use rand::RngCore;
+use rand::rngs::OsRng;
 use serde::{Deserialize, Serialize};
 use tokio::net::TcpStream;
 use uuid::Uuid;
+use x25519_dalek::{PublicKey, StaticSecret};
 
 use crate::auth::AuthContext;
 use crate::error::ApiError;
@@ -69,6 +74,243 @@ fn extract_node_ip(node: &NodeRecord) -> String {
     addr.to_owned()
 }
 
+
+struct RakhshIdentity {
+    token: String,
+    entry_secret: String,
+    entry_public: String,
+    exit_secret: String,
+    exit_public: String,
+    ws_credential: String,
+}
+
+fn generate_rakhsh_identity() -> RakhshIdentity {
+    let mut token_bytes = [0u8; 32];
+    OsRng.fill_bytes(&mut token_bytes);
+    let mut ws_cred_bytes = [0u8; 18];
+    OsRng.fill_bytes(&mut ws_cred_bytes);
+
+    let entry_secret = StaticSecret::random_from_rng(OsRng);
+    let entry_public = PublicKey::from(&entry_secret);
+    let exit_secret = StaticSecret::random_from_rng(OsRng);
+    let exit_public = PublicKey::from(&exit_secret);
+
+    RakhshIdentity {
+        token: BASE64_STANDARD.encode(token_bytes),
+        entry_secret: BASE64_STANDARD.encode(entry_secret.to_bytes()),
+        entry_public: BASE64_STANDARD.encode(entry_public.as_bytes()),
+        exit_secret: BASE64_STANDARD.encode(exit_secret.to_bytes()),
+        exit_public: BASE64_STANDARD.encode(exit_public.as_bytes()),
+        ws_credential: BASE64_STANDARD.encode(ws_cred_bytes),
+    }
+}
+
+fn normalize_rakhsh_carrier(transport: &str) -> &'static str {
+    match transport.trim().to_ascii_lowercase().as_str() {
+        "tcp" => "tcp",
+        "tls" => "tls",
+        "ws" => "ws",
+        "quic" => "quic",
+        "quicv2" => "quicv2",
+        "kcp" => "kcp",
+        "faketcp" => "faketcp",
+        "icmp" => "icmp",
+        "spoof" => "spoof",
+        "l2tcp" => "l2tcp",
+        _ => "wss",
+    }
+}
+
+fn normalize_shabdiz_carrier(transport: &str) -> &'static str {
+    match transport.trim().to_ascii_lowercase().as_str() {
+        "shabdiz-gre6" | "gre6" => "shabdiz-gre6",
+        "shabdiz-esp" | "esp" => "shabdiz-esp",
+        "shabdiz-l2" | "l2" => "shabdiz-l2",
+        "shabdiz-braid" | "braid" => "shabdiz-braid",
+        "shabdiz-udp" | "udp" => "shabdiz-udp",
+        "shabdiz-tcp" | "tcp" => "shabdiz-tcp",
+        "shabdiz-ipip" | "ipip" => "shabdiz-ipip",
+        "shabdiz-6to4" | "6to4" => "shabdiz-6to4",
+        "shabdiz-etherip" | "etherip" => "shabdiz-etherip",
+        "shabdiz-l2tp" | "l2tp" => "shabdiz-l2tp",
+        "shabdiz-mpls" | "mpls" => "shabdiz-mpls",
+        _ => "shabdiz-gre",
+    }
+}
+
+fn rakhsh_tunnel_port(listen_port: u16) -> u16 {
+    if listen_port == 7000 { 7001 } else { 7000 }
+}
+
+fn build_rakhsh_config(
+    src_ip: &str,
+    dst_ip: &str,
+    listen_port: u16,
+    target_port: u16,
+    transport: &str,
+) -> String {
+    let id = generate_rakhsh_identity();
+    let carrier = normalize_rakhsh_carrier(transport);
+    let tunnel_port = rakhsh_tunnel_port(listen_port);
+    let is_raw = matches!(carrier, "faketcp" | "icmp" | "spoof" | "l2tcp");
+    let is_ws = matches!(carrier, "ws" | "wss");
+    let is_tls = matches!(carrier, "tls" | "ws" | "wss");
+
+    let mut carrier_lines = String::new();
+    if is_tls {
+        carrier_lines.push_str("sni = \"www.cloudflare.com\"\n");
+    }
+    if is_ws {
+        carrier_lines.push_str("ws_path = \"/live\"\n");
+        carrier_lines.push_str(&format!("ws_credential = \"{}\"\n", id.ws_credential));
+        carrier_lines.push_str("decoy = true\n");
+    }
+    if is_raw {
+        carrier_lines.push_str("reliability = \"quic\"\n");
+    }
+
+    let lanes = if is_raw { 1 } else { 4 };
+    let resume_line = if is_raw { "" } else { "resume = true\n" };
+    let entry_peer_line = if is_raw {
+        format!("peer_ip = \"{dst_ip}\"\n")
+    } else {
+        String::new()
+    };
+    let exit_peer_line = if is_raw {
+        format!("peer_ip = \"{src_ip}\"\n")
+    } else {
+        String::new()
+    };
+    let root_note = if is_raw {
+        "\n# Note: raw carrier requires root (CAP_NET_RAW) on both servers."
+    } else {
+        ""
+    };
+
+    format!(
+        "# Rakhsh Multi-Lane Tunnel (https://github.com/CluvexStudio/rakhsh)\n\
+# Noise IKpsk2 + AES-256-GCM | Carrier: {carrier} | Dial: exit -> entry{root_note}\n\
+# 1. Install on BOTH Source ({src_ip}) and Destination ({dst_ip}):\n\
+bash <(curl -fsSL https://raw.githubusercontent.com/CluvexStudio/rakhsh/main/install.sh)\n\n\
+# 2. Source / Entry ({src_ip}) -> /etc/rakhsh/config.toml:\n\
+role = \"entry\"\n\
+token = \"{}\"\n\
+static_secret = \"{}\"\n\
+peer_public = \"{}\"\n\
+carrier = \"{carrier}\"\n\
+{carrier_lines}\
+dial = \"exit\"\n\
+tunnel_listen = \"0.0.0.0:{tunnel_port}\"\n\
+{entry_peer_line}\
+lanes = {lanes}\n\
+{resume_line}\
+control_socket = \"/run/rakhsh.sock\"\n\n\
+[[forward]]\n\
+listen = \"0.0.0.0:{listen_port}\"\n\
+target = \"127.0.0.1:{target_port}\"\n\n\
+# 3. Destination / Exit ({dst_ip}) -> /etc/rakhsh/config.toml:\n\
+role = \"exit\"\n\
+token = \"{}\"\n\
+static_secret = \"{}\"\n\
+peer_public = \"{}\"\n\
+carrier = \"{carrier}\"\n\
+{carrier_lines}\
+dial = \"exit\"\n\
+tunnel_connect = \"{src_ip}:{tunnel_port}\"\n\
+{exit_peer_line}\
+lanes = {lanes}\n\
+{resume_line}\
+control_socket = \"/run/rakhsh.sock\"\n\n\
+# 4. Validate & start on BOTH servers:\n\
+rakhsh check -c /etc/rakhsh/config.toml\n\
+rakhsh install -c /etc/rakhsh/config.toml\n\
+rakhsh status",
+        id.token,
+        id.entry_secret,
+        id.exit_public,
+        id.token,
+        id.exit_secret,
+        id.entry_public,
+    )
+}
+
+fn build_shabdiz_config(
+    src_ip: &str,
+    dst_ip: &str,
+    listen_port: u16,
+    target_port: u16,
+    transport: &str,
+) -> String {
+    let id = generate_rakhsh_identity();
+    let carrier = normalize_shabdiz_carrier(transport);
+    let tunnel_port = rakhsh_tunnel_port(listen_port);
+    let needs_peer_ip = !matches!(carrier, "shabdiz-udp" | "shabdiz-tcp");
+
+    let entry_net = if needs_peer_ip {
+        format!("peer_ip = \"{dst_ip}\"\ntunnel_listen = \"0.0.0.0:{tunnel_port}\"\n")
+    } else {
+        format!("tunnel_listen = \"0.0.0.0:{tunnel_port}\"\n")
+    };
+    let exit_net = if needs_peer_ip {
+        format!("peer_ip = \"{src_ip}\"\ntunnel_connect = \"{src_ip}:{tunnel_port}\"\n")
+    } else {
+        format!("tunnel_connect = \"{src_ip}:{tunnel_port}\"\n")
+    };
+    let cap_note = if needs_peer_ip {
+        "# Note: raw Shabdiz carrier requires root (CAP_NET_RAW) and public IPs on both ends.\n"
+    } else {
+        "# Note: socket Shabdiz carrier works across NAT without root privileges.\n"
+    };
+
+    format!(
+        "# Shabdiz Datagram Tunnel (https://github.com/CluvexStudio/shabdiz via Rakhsh)\n\
+# Zero-HoL UDP datagram transport | Noise IKpsk2 + AES-256-GCM | Carrier: {carrier}\n\
+{cap_note}\
+# 1. Install rakhsh (includes embedded shabdiz transport) on BOTH servers:\n\
+bash <(curl -fsSL https://raw.githubusercontent.com/CluvexStudio/rakhsh/main/install.sh)\n\n\
+# 2. Source / Entry ({src_ip}) -> /etc/rakhsh/shabdiz.toml:\n\
+role = \"entry\"\n\
+token = \"{}\"\n\
+static_secret = \"{}\"\n\
+peer_public = \"{}\"\n\
+carrier = \"{carrier}\"\n\
+{entry_net}\
+dial = \"exit\"\n\
+pace_burst = 2\n\
+pace_auto = true\n\
+control_socket = \"/run/rakhsh-shabdiz.sock\"\n\n\
+[[forward]]\n\
+listen = \"0.0.0.0:{listen_port}\"\n\
+target = \"127.0.0.1:{target_port}\"\n\
+udp = true\n\n\
+# 3. Destination / Exit ({dst_ip}) -> /etc/rakhsh/shabdiz.toml:\n\
+role = \"exit\"\n\
+token = \"{}\"\n\
+static_secret = \"{}\"\n\
+peer_public = \"{}\"\n\
+carrier = \"{carrier}\"\n\
+{exit_net}\
+dial = \"exit\"\n\
+pace_burst = 2\n\
+pace_auto = true\n\
+control_socket = \"/run/rakhsh-shabdiz.sock\"\n\n\
+[[forward]]\n\
+listen = \"0.0.0.0:{listen_port}\"\n\
+target = \"127.0.0.1:{target_port}\"\n\
+udp = true\n\n\
+# 4. Probe carrier path, validate & start on BOTH servers:\n\
+rakhsh doctor -c /etc/rakhsh/shabdiz.toml --serve\n\
+rakhsh check -c /etc/rakhsh/shabdiz.toml\n\
+rakhsh install -c /etc/rakhsh/shabdiz.toml",
+        id.token,
+        id.entry_secret,
+        id.exit_public,
+        id.token,
+        id.exit_secret,
+        id.entry_public,
+    )
+}
+
 fn build_tunnel_config(
     method: &str,
     src_ip: &str,
@@ -105,6 +347,8 @@ fn build_tunnel_config(
         "ctunnel" => format!(
             "# C-Tunnel (https://github.com/CIAUB/C-TUNNEL)\n# 1. Install on BOTH Source ({src_ip}) and Destination ({dst_ip}):\ncurl -fsSLo install.sh https://raw.githubusercontent.com/CIAUB/C-TUNNEL/main/install.sh && sudo bash install.sh && sudo ctunnel\n\n# 2. Source / Iran ({src_ip}):\n#   Open sudo ctunnel -> Setup Iran\n#   Method / Transport: {transport} | Peer IP: {dst_ip} | Forward: {listen_port}:{target_port}\n#   Gaming modes: game-udp (DSCP EF), game-fec (0-RTT XOR-FEC), game-dup, game-kcp (5ms L4)\n#   Stealth modes: faketcp, icmp, stealth-tcp, stealth-ws | L4: tcp, tcpmux, ws, wss, udp, udpmux\n#   Copy the setup link\n\n# 3. Destination / Kharej ({dst_ip}):\n#   Open sudo ctunnel -> Setup Kharej -> Paste setup link\n#   Allow UDP 7719 if enabling alternate-IP failover agent\n#   Verify: sudo ctunnel status"
         ),
+        "rakhsh" => build_rakhsh_config(src_ip, dst_ip, listen_port, target_port, transport),
+        "shabdiz" => build_shabdiz_config(src_ip, dst_ip, listen_port, target_port, transport),
         _ => format!("Tunnel {method}: {src_ip}:{listen_port} -> {dst_ip}:{target_port} ({transport})"),
     }
 }
@@ -237,7 +481,7 @@ pub async fn create_tunnel(
         ));
     }
     let method = match req.method.as_str() {
-        "backhaul" | "rathole" | "gost" | "ssh_reverse" | "wireguard" | "haproxy" | "backpack" | "wattunnel" | "ctunnel" => {
+        "backhaul" | "rathole" | "gost" | "ssh_reverse" | "wireguard" | "haproxy" | "backpack" | "wattunnel" | "ctunnel" | "rakhsh" | "shabdiz" => {
             req.method.as_str()
         }
         _ => return Err(ApiError::BadRequest("Unsupported tunnel method".to_owned())),
@@ -387,4 +631,64 @@ pub async fn delete_tunnel(
     auth.require_role(AdminRole::Admin)?;
     state.db.delete_smart_tunnel(&id).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rakhsh_identity_produces_valid_32_byte_keys() {
+        let id = generate_rakhsh_identity();
+        assert_eq!(BASE64_STANDARD.decode(&id.token).map(|b| b.len()), Ok(32));
+        assert_eq!(BASE64_STANDARD.decode(&id.entry_secret).map(|b| b.len()), Ok(32));
+        assert_eq!(BASE64_STANDARD.decode(&id.entry_public).map(|b| b.len()), Ok(32));
+        assert_eq!(BASE64_STANDARD.decode(&id.exit_secret).map(|b| b.len()), Ok(32));
+        assert_eq!(BASE64_STANDARD.decode(&id.exit_public).map(|b| b.len()), Ok(32));
+        assert_ne!(id.entry_public, id.exit_public);
+    }
+
+    #[test]
+    fn build_rakhsh_config_wss_and_faketcp() {
+        let wss = build_tunnel_config("rakhsh", "1.2.3.4", "5.6.7.8", 443, 8443, "wss");
+        assert!(wss.contains("role = \"entry\""));
+        assert!(wss.contains("role = \"exit\""));
+        assert!(wss.contains("carrier = \"wss\""));
+        assert!(wss.contains("tunnel_listen = \"0.0.0.0:7000\""));
+        assert!(wss.contains("tunnel_connect = \"1.2.3.4:7000\""));
+        assert!(wss.contains("listen = \"0.0.0.0:443\""));
+        assert!(wss.contains("target = \"127.0.0.1:8443\""));
+        assert!(wss.contains("resume = true"));
+
+        let raw = build_tunnel_config("rakhsh", "1.2.3.4", "5.6.7.8", 7000, 8443, "faketcp");
+        assert!(raw.contains("carrier = \"faketcp\""));
+        assert!(raw.contains("tunnel_listen = \"0.0.0.0:7001\""));
+        assert!(raw.contains("peer_ip = \"5.6.7.8\""));
+        assert!(raw.contains("peer_ip = \"1.2.3.4\""));
+        assert!(raw.contains("lanes = 1"));
+    }
+
+    #[test]
+    fn build_shabdiz_config_gre_and_udp() {
+        let gre = build_tunnel_config("shabdiz", "1.2.3.4", "5.6.7.8", 51820, 51820, "shabdiz-gre");
+        assert!(gre.contains("carrier = \"shabdiz-gre\""));
+        assert!(gre.contains("peer_ip = \"5.6.7.8\""));
+        assert!(gre.contains("peer_ip = \"1.2.3.4\""));
+        assert!(gre.contains("udp = true"));
+        assert!(gre.contains("dial = \"exit\""));
+
+        let udp = build_tunnel_config("shabdiz", "1.2.3.4", "5.6.7.8", 1194, 1194, "shabdiz-udp");
+        assert!(udp.contains("carrier = \"shabdiz-udp\""));
+        assert!(!udp.contains("peer_ip ="));
+        assert!(udp.contains("tunnel_connect = \"1.2.3.4:7000\""));
+    }
+
+    #[test]
+    fn carrier_normalization_handles_aliases_and_defaults() {
+        assert_eq!(normalize_rakhsh_carrier("quicv2"), "quicv2");
+        assert_eq!(normalize_rakhsh_carrier("unknown"), "wss");
+        assert_eq!(normalize_shabdiz_carrier("gre"), "shabdiz-gre");
+        assert_eq!(normalize_shabdiz_carrier("shabdiz-l2"), "shabdiz-l2");
+        assert_eq!(normalize_shabdiz_carrier("unknown"), "shabdiz-gre");
+    }
 }

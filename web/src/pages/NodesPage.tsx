@@ -515,8 +515,8 @@ export function NodesPage() {
             <div className="rounded-lg bg-[#161616] border border-[#6E6E6E]/20 px-4 py-4 text-xs text-[#6E6E6E] flex flex-wrap items-center justify-between gap-2">
               <span>
                 {isFa
-                  ? "هنوز تانلی ساخته نشده است. با دکمه «تانل هوشمند» روش‌هایی مثل BackPack، WatTunnel یا C-Tunnel را راه‌اندازی کنید."
-                  : "No tunnels configured yet. Click Smart Tunneling to set up BackPack, WatTunnel, C-Tunnel, and more."}
+                  ? "هنوز تانلی ساخته نشده است. با دکمه «تانل هوشمند» روش‌هایی مثل Rakhsh، Shabdiz، BackPack، WatTunnel یا C-Tunnel را راه‌اندازی کنید."
+                  : "No tunnels configured yet. Click Smart Tunneling to set up Rakhsh, Shabdiz, BackPack, WatTunnel, C-Tunnel, and more."}
               </span>
             </div>
           ) : (
@@ -888,12 +888,16 @@ export function NodesPage() {
                     onChange={(e) => {
                       const next = e.target.value;
                       setTunMethod(next);
-                      if (next === "ctunnel") setTunTransport("game-udp");
+                      if (next === "rakhsh") setTunTransport("wss");
+                      else if (next === "shabdiz") setTunTransport("shabdiz-gre");
+                      else if (next === "ctunnel") setTunTransport("game-udp");
                       else if (next === "wattunnel") setTunTransport("icmp");
                       else if (next === "backpack") setTunTransport("tcp");
                     }}
                     className="w-full h-9 rounded-lg bg-[#161616] border border-[#6E6E6E]/30 px-2.5 text-xs font-mono text-[#FDFDFD] focus:outline-none focus:border-[#007BB5]"
                   >
+                    <option value="rakhsh">Rakhsh · Multi-Lane</option>
+                    <option value="shabdiz">Shabdiz · Datagram</option>
                     <option value="backhaul">Backhaul</option>
                     <option value="backpack">BackPack</option>
                     <option value="wattunnel">WatTunnel</option>
@@ -934,9 +938,33 @@ export function NodesPage() {
                     <option value="game-fec">Game FEC · XOR</option>
                     <option value="game-dup">Game Dup</option>
                     <option value="game-kcp">Game KCP · 5ms</option>
+                    <option value="quic">QUIC</option>
+                    <option value="quicv2">QUIC v2</option>
+                    <option value="kcp">KCP</option>
+                    <option value="spoof">Spoof Raw</option>
+                    <option value="l2tcp">L2 TCP</option>
+                    <option value="shabdiz-gre">Shabdiz GRE</option>
+                    <option value="shabdiz-gre6">Shabdiz GREv6</option>
+                    <option value="shabdiz-esp">Shabdiz ESP</option>
+                    <option value="shabdiz-l2">Shabdiz L2</option>
+                    <option value="shabdiz-braid">Shabdiz Braid</option>
+                    <option value="shabdiz-udp">Shabdiz UDP</option>
+                    <option value="shabdiz-tcp">Shabdiz TCP</option>
                   </select>
                 </div>
               </div>
+
+              {(tunMethod === "rakhsh" || tunMethod === "shabdiz") && (
+                <div className="rounded-lg border border-[#007BB5]/35 bg-[#161616] px-3 py-2 text-[11px] text-[#FDFDFD]/80 leading-relaxed">
+                  {tunMethod === "rakhsh"
+                    ? isFa
+                      ? "رخش (Rakhsh) تانل چندمسیره با رمزنگاری Noise IKpsk2 و AES-256-GCM است. کلیدهای X25519 و توکن اختصاصی به‌صورت خودکار تولید می‌شوند (حامل‌های خام مثل FakeTCP/ICMP نیاز به دسترسی root دارند)."
+                      : "Rakhsh is a multi-lane Noise IKpsk2 + AES-256-GCM tunnel. Dedicated X25519 keypairs and PSK token are generated automatically (raw carriers like FakeTCP/ICMP require root)."
+                    : isFa
+                      ? "شبدیز (Shabdiz) ترنسپورت دیتاگرام بدون Head-of-Line Blocking برای ترافیک UDP/VPN/QUIC است و از طریق باینری rakhsh اجرا می‌شود. برای سرور-به-سرور shabdiz-gre (نیازمند root و IP عمومی) توصیه می‌شود."
+                      : "Shabdiz is a zero-HoL datagram transport for UDP/VPN/QUIC payloads powered by the rakhsh binary. shabdiz-gre (requires root and public IPs) is recommended for server-to-server links."}
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
