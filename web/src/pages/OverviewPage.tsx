@@ -120,15 +120,38 @@ export function OverviewPage({
     }
   };
 
+  const effectiveState = zurvanMetrics?.supervisor_state ?? status?.supervisor_state;
+  const isApiHealthy = Boolean(status?.health);
+  const isDegraded = effectiveState === "running" && status != null && !isApiHealthy;
+
   const stateTone =
-    status?.supervisor_state === "running"
+    effectiveState === "running" && !isDegraded
       ? "blue"
-      : status?.supervisor_state === "crashed" || status?.supervisor_state === "not_installed"
+      : effectiveState === "crashed" || effectiveState === "not_installed" || isDegraded
         ? "orange"
         : "grey";
 
+  const stateLabel = isDegraded
+    ? isFa
+      ? "خطای ارتباط با هسته"
+      : "Unhealthy"
+    : t(`status.${effectiveState ?? "checking"}`);
+
+  const coreErrorBanner =
+    actionError ??
+    status?.last_error ??
+    (isDegraded
+      ? isFa
+        ? "پروسه هسته زروان پاسخ نمی‌دهد یا در هنگام راه‌اندازی با خطا مواجه شده است. لطفاً لاگ‌ها یا پورت اینباندها را بررسی کنید."
+        : "Zurvan core is not responding on its health API. Check core logs or inbound port bindings."
+      : effectiveState === "crashed"
+        ? isFa
+          ? "هسته زروان متوقف (کرش) شده است."
+          : "Zurvan core has crashed and is not running."
+        : null);
+
   const isCoreRunning =
-    status?.supervisor_state === "running" || status?.supervisor_state === "starting";
+    effectiveState === "running" || effectiveState === "starting";
 
   return (
     <motion.div
@@ -201,17 +224,25 @@ export function OverviewPage({
         </div>
       </motion.div>
 
-      <InlineAlert message={actionError ?? status?.last_error ?? null} onDismiss={() => setActionError(null)} />
+      <InlineAlert
+        message={coreErrorBanner}
+        onDismiss={actionError ? () => setActionError(null) : undefined}
+      />
 
       <motion.div variants={STAGGER_ITEM} className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <Card className="lg:col-span-5 p-5 flex flex-col justify-between gap-4 hover-lift">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-medium text-[#FDFDFD]">
-              <Cpu className="h-4 w-4 text-[#007BB5]" strokeWidth={1.75} />
+              <Cpu className={`h-4 w-4 ${stateTone === "orange" ? "text-[#F08700]" : "text-[#007BB5]"}`} strokeWidth={1.75} />
               {t("overview.coreEngine")}
             </div>
-            <Badge tone={stateTone}>{t(`status.${status?.supervisor_state ?? "checking"}`)}</Badge>
+            <Badge tone={stateTone}>{stateLabel}</Badge>
           </div>
+          {(effectiveState === "crashed" || isDegraded) && status?.last_error && (
+            <div className="rounded-lg border border-[#F08700]/40 bg-[#F08700]/10 px-3 py-2 text-xs font-mono text-[#F08700] break-words">
+              {status.last_error}
+            </div>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 py-2 border-y border-[#6E6E6E]/25">
             <div>

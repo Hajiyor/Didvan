@@ -684,8 +684,20 @@ fn build_dnst_uri(
     if let Some(sched) = json_str(settings, "schedule") {
         params.push(format!("schedule={}", url_encode(sched)));
     }
+    let backend = json_str(settings, "backend").unwrap_or("custom");
+    if matches!(backend, "shadowsocks" | "ss") {
+        if let Some(method) = json_str(settings, "ss_method") {
+            params.push(format!("method={}", url_encode(method)));
+        }
+        if let Some(pw) = json_str(settings, "ss_password") {
+            params.push(format!("password={}", url_encode(pw)));
+        }
+        if let Some(sp) = settings.get("ss_port").and_then(Value::as_u64) {
+            params.push(format!("port={sp}"));
+        }
+    }
     format!(
-        "dnst://{domain}/{sub_proto}/custom?{}#{encoded_label}",
+        "dnst://{domain}/{sub_proto}/{backend}?{}#{encoded_label}",
         params.join("&")
     )
 }

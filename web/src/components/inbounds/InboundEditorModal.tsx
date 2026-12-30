@@ -439,7 +439,13 @@ export function InboundEditorModal({
       setShareStrategy("panel_host");
       setShareHostOverride("");
       setSubSortOrder("1");
-      setPort(String(Math.floor(Math.random() * 40000 + 10000)));
+      setPort(String(Math.floor(Math.random() * 22000 + 10000)));
+      proxyApi
+        .suggestInboundPort("0.0.0.0", "vless")
+        .then((res) => {
+          if (res?.port) setPort(String(res.port));
+        })
+        .catch(() => {});
       setTotalFlowGb("0");
       setTrafficReset("never");
       setExpireDate("");
@@ -1452,9 +1458,16 @@ export function InboundEditorModal({
                             <Button
                               type="button"
                               variant="secondary"
-                              onClick={() =>
-                                setPort(String(Math.floor(Math.random() * 45000 + 10000)))
-                              }
+                              onClick={() => {
+                                proxyApi
+                                  .suggestInboundPort(listen.trim() || "0.0.0.0", protocol)
+                                  .then((res) => {
+                                    if (res?.port) setPort(String(res.port));
+                                  })
+                                  .catch(() => {
+                                    setPort(String(Math.floor(Math.random() * 22000 + 10000)));
+                                  });
+                              }}
                             >
                               <Dices className="h-4 w-4" />
                             </Button>

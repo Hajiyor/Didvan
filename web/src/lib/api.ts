@@ -626,6 +626,13 @@ export const proxyApi = {
       method: "POST",
       body: JSON.stringify(req),
     }),
+  suggestInboundPort: (listen?: string, protocol?: string) => {
+    const qs = new URLSearchParams();
+    if (listen && listen.trim()) qs.set("listen", listen.trim());
+    if (protocol && protocol.trim()) qs.set("protocol", protocol.trim());
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return apiFetch<{ port: number }>(`/inbounds/suggest-port${suffix}`);
+  },
 
   listInboundGroups: () => apiFetch<InboundGroupRecord[]>("/inbound-groups"),
   createInboundGroup: (req: UpsertInboundGroupRequest) =>

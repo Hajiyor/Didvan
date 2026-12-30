@@ -117,16 +117,29 @@ pub fn spawn_telemetry_tasks(
     tokio::spawn(async move {
         let mut interval = tokio::time::interval(Duration::from_secs(2));
         let mut last_auto_restart: Option<std::time::Instant> = None;
+        let mut consecutive_crash_restarts: u32 = 0;
         loop {
             interval.tick().await;
             let mut snap = zurvan.supervisor.snapshot().await;
+            let backoff_secs = match consecutive_crash_restarts {
+                0 => 10,
+                1 => 30,
+                _ => 60,
+            };
             if snap.state == SupervisorState::Crashed
+                && consecutive_crash_restarts < 3
                 && last_auto_restart
-                    .is_none_or(|t| t.elapsed() >= Duration::from_secs(10))
+                    .is_none_or(|t| t.elapsed() >= Duration::from_secs(backoff_secs))
             {
                 last_auto_restart = Some(std::time::Instant::now());
+                consecutive_crash_restarts = consecutive_crash_restarts.saturating_add(1);
+                let prev_err = snap
+                    .last_error
+                    .clone()
+                    .unwrap_or_else(|| "unknown error".to_owned());
                 warn!(
-                    last_error = ?snap.last_error,
+                    attempt = consecutive_crash_restarts,
+                    last_error = %prev_err,
                     "zurvan core crashed; attempting automatic restart"
                 );
                 match zurvan.supervisor.start().await {
@@ -136,18 +149,28 @@ pub fn spawn_telemetry_tasks(
                             AlertSeverity::Warning,
                             "Zurvan Core Auto-Restarted",
                             format!(
-                                "Zurvan core exited unexpectedly ({}) and was automatically restarted",
-                                snap.last_error.as_deref().unwrap_or("unknown error")
+                                "Zurvan core exited unexpectedly ({prev_err}) and was automatically restarted"
                             ),
                         );
                         snap = restarted;
                     }
                     Err(err) => {
                         warn!(error = %err, "automatic zurvan core restart failed");
+                        zurvan_bus.publish_alert(
+                            AlertSeverity::Critical,
+                            "Zurvan Core Failed to Start",
+                            err,
+                        );
+                        snap = zurvan.supervisor.snapshot().await;
                     }
                 }
             }
             let health = zurvan.api.health().await.ok();
+            if snap.state == SupervisorState::Running && health.is_some() {
+                consecutive_crash_restarts = 0;
+            } else if snap.state == SupervisorState::Running && health.is_none() {
+                snap = zurvan.supervisor.snapshot().await;
+            }
             let stats = zurvan.api.query_stats(false).await.ok();
 
             let (total_up, total_down) = stats.map_or((0, 0), |s| {

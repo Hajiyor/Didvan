@@ -1,5 +1,10 @@
 use axum::Json;
-use axum::extract::{Path, State};
+use std::collections::HashSet;
+use std::io::ErrorKind;
+use std::net::{IpAddr, SocketAddr, TcpListener, UdpSocket};
+
+use axum::extract::{Path, Query, State};
+use rand::Rng;
 use axum::http::{HeaderMap, StatusCode, Uri};
 use axum_extra::extract::Host;
 use chrono::{Duration, Utc};
@@ -31,6 +36,184 @@ pub async fn list_inbounds(
     Ok(Json(items))
 }
 
+#[derive(Debug, serde::Deserialize)]
+pub struct SuggestPortQuery {
+    pub listen: Option<String>,
+    pub protocol: Option<String>,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct SuggestPortResponse {
+    pub port: u16,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BindTransport {
+    Tcp,
+    Udp,
+    Both,
+}
+
+fn protocol_bind_transport(protocol: &str) -> BindTransport {
+    match protocol.trim().to_ascii_lowercase().as_str() {
+        "dnstt" | "vaydns" | "noizdns" | "slipstream" | "masterdns" | "iodine" | "dns-tunnel"
+        | "hysteria2" | "hysteria1" | "tuic" | "wire-guard" | "wireguard" => BindTransport::Udp,
+        "mixed" | "socks" | "shadowsocks" | "mieru" => BindTransport::Both,
+        _ => BindTransport::Tcp,
+    }
+}
+
+fn normalize_listen_addr(listen: &str) -> &str {
+    let trimmed = listen.trim();
+    if trimmed.is_empty() {
+        "0.0.0.0"
+    } else {
+        trimmed
+    }
+}
+
+fn parse_proc_net_ports(path: &str, only_listen_state: bool) -> HashSet<u16> {
+    let mut ports = HashSet::new();
+    let Ok(contents) = std::fs::read_to_string(path) else {
+        return ports;
+    };
+    for line in contents.lines().skip(1) {
+        let cols: Vec<&str> = line.split_whitespace().collect();
+        if cols.len() < 4 {
+            continue;
+        }
+        // In /proc/net/tcp{,6}, state 0A is TCP_LISTEN.
+        if only_listen_state && cols[3] != "0A" {
+            continue;
+        }
+        if let Some((_, hex_port)) = cols[1].rsplit_once(':')
+            && let Ok(port) = u16::from_str_radix(hex_port, 16)
+            && port > 0
+        {
+            ports.insert(port);
+        }
+    }
+    ports
+}
+
+fn collect_os_occupied_ports() -> HashSet<u16> {
+    let mut occupied = HashSet::new();
+    occupied.extend(parse_proc_net_ports("/proc/net/tcp", true));
+    occupied.extend(parse_proc_net_ports("/proc/net/tcp6", true));
+    occupied.extend(parse_proc_net_ports("/proc/net/udp", false));
+    occupied.extend(parse_proc_net_ports("/proc/net/udp6", false));
+    occupied
+}
+
+fn probe_bind_socket(ip: IpAddr, port: u16, transport: BindTransport) -> Result<(), (String, ErrorKind, String)> {
+    let addr = SocketAddr::new(ip, port);
+    if matches!(transport, BindTransport::Tcp | BindTransport::Both) {
+        if let Err(err) = TcpListener::bind(addr) {
+            return Err(("TCP".to_owned(), err.kind(), err.to_string()));
+        }
+    }
+    if matches!(transport, BindTransport::Udp | BindTransport::Both) {
+        if let Err(err) = UdpSocket::bind(addr) {
+            return Err(("UDP".to_owned(), err.kind(), err.to_string()));
+        }
+    }
+    Ok(())
+}
+
+fn validate_inbound_port_bindable(listen: &str, port: u16, protocol: &str) -> Result<(), ApiError> {
+    let listen_norm = normalize_listen_addr(listen);
+    let ip: IpAddr = listen_norm.parse().map_err(|_| {
+        ApiError::BadRequest(format!("Invalid listen IP address '{listen_norm}'"))
+    })?;
+    let transport = protocol_bind_transport(protocol);
+    if let Err((net_name, kind, raw_err)) = probe_bind_socket(ip, port, transport) {
+        return match kind {
+            ErrorKind::AddrInUse => Err(ApiError::Conflict(format!(
+                "Port {port} ({net_name}) on {listen_norm} is already in use by another process on the server. Please choose a different port."
+            ))),
+            ErrorKind::PermissionDenied => Err(ApiError::BadRequest(format!(
+                "Port {port} ({net_name}) on {listen_norm} cannot be bound (permission denied — privileged port). Please choose an unprivileged port (>= 1024)."
+            ))),
+            ErrorKind::AddrNotAvailable => Err(ApiError::BadRequest(format!(
+                "Listen address '{listen_norm}' is not available on this server."
+            ))),
+            _ => Err(ApiError::BadRequest(format!(
+                "Port {port} ({net_name}) on {listen_norm} is not available: {raw_err}"
+            ))),
+        };
+    }
+    Ok(())
+}
+
+fn inbound_record_to_upsert(rec: &InboundRecord) -> UpsertInboundRequest {
+    UpsertInboundRequest {
+        tag: rec.tag.clone(),
+        remark: rec.remark.clone(),
+        protocol: rec.protocol.clone(),
+        listen: rec.listen.clone(),
+        port: rec.port,
+        share_address_strategy: rec.share_address_strategy.clone(),
+        share_host_override: rec.share_host_override.clone(),
+        sub_sort_order: rec.sub_sort_order,
+        traffic_limit_bytes: rec.traffic_limit_bytes,
+        traffic_reset_strategy: rec.traffic_reset_strategy.clone(),
+        expire_at: rec.expire_at,
+        settings_json: rec.settings_json.clone(),
+        tls_json: rec.tls_json.clone(),
+        transport_json: rec.transport_json.clone(),
+        sniff_enabled: rec.sniff_enabled,
+        sniff_override_destination: rec.sniff_override_destination,
+        sniff_protocols_json: rec.sniff_protocols_json.clone(),
+        sockopt_json: rec.sockopt_json.clone(),
+        finalmask_json: rec.finalmask_json.clone(),
+        fallbacks_json: rec.fallbacks_json.clone(),
+        allow_all_users: rec.allow_all_users,
+        is_enabled: rec.is_enabled,
+    }
+}
+
+pub async fn suggest_inbound_port(
+    State(state): State<AppState>,
+    _auth: AuthContext,
+    Query(query): Query<SuggestPortQuery>,
+) -> Result<Json<SuggestPortResponse>, ApiError> {
+    let inbounds = state.db.list_inbounds().await?;
+    let mut used: HashSet<u16> = inbounds.into_iter().map(|ib| ib.port).collect();
+    used.extend(collect_os_occupied_ports());
+
+    let listen_norm = normalize_listen_addr(query.listen.as_deref().unwrap_or("0.0.0.0"));
+    let ip: IpAddr = listen_norm.parse().unwrap_or(IpAddr::from([0, 0, 0, 0]));
+    let transport = query
+        .protocol
+        .as_deref()
+        .map_or(BindTransport::Both, protocol_bind_transport);
+
+    // Prefer 10000..=32000 (above privileged ports and below Linux default ephemeral range 32768..60999).
+    let mut rng = rand::thread_rng();
+    for _ in 0..200 {
+        let candidate: u16 = rng.gen_range(10000..=32000);
+        if used.contains(&candidate) {
+            continue;
+        }
+        if probe_bind_socket(ip, candidate, transport).is_ok()
+            && probe_bind_socket(ip, candidate, BindTransport::Both).is_ok()
+        {
+            return Ok(Json(SuggestPortResponse { port: candidate }));
+        }
+    }
+
+    // Fallback linear scan in 10000..=60000
+    for candidate in 10000..=60000_u16 {
+        if !used.contains(&candidate) && probe_bind_socket(ip, candidate, transport).is_ok() {
+            return Ok(Json(SuggestPortResponse { port: candidate }));
+        }
+    }
+
+    Err(ApiError::Internal(
+        "could not find an available free port on the server".to_owned(),
+    ))
+}
+
 pub async fn create_inbound(
     State(state): State<AppState>,
     auth: AuthContext,
@@ -40,21 +223,29 @@ pub async fn create_inbound(
     if req.tag.trim().is_empty() || req.port == 0 {
         return Err(ApiError::BadRequest("tag and non-zero port are required".to_owned()));
     }
-    if req.is_enabled && state.db.has_port_conflict(req.port, None).await? {
-        return Err(ApiError::Conflict(format!(
-            "port {} is already assigned to an enabled inbound",
-            req.port
-        )));
+    if req.is_enabled {
+        if state.db.has_port_conflict(&req.listen, req.port, None).await? {
+            return Err(ApiError::Conflict(format!(
+                "port {} on {} is already assigned to an enabled inbound",
+                req.port,
+                normalize_listen_addr(&req.listen)
+            )));
+        }
+        validate_inbound_port_bindable(&req.listen, req.port, &req.protocol)?;
     }
     ensure_inbound_tls_files(&mut req).await?;
     let node_id = state.db.ensure_local_node().await?;
     let created = state.db.create_inbound(node_id, &req).await?;
-    let _ = auto_sync_zurvan(
+    if let Err(err) = auto_sync_zurvan(
         &state,
         Some(auth.admin.id),
         &format!("Inbound created: {}", created.tag),
     )
-    .await;
+    .await
+    {
+        let _ = state.db.delete_inbound(created.id).await;
+        return Err(err);
+    }
     state.events.publish_alert(
         AlertSeverity::Info,
         "Inbound Created",
@@ -70,23 +261,52 @@ pub async fn update_inbound(
     Json(mut req): Json<UpsertInboundRequest>,
 ) -> Result<StatusCode, ApiError> {
     auth.require_role(AdminRole::Admin)?;
-    if req.is_enabled && state.db.has_port_conflict(req.port, Some(id)).await? {
-        return Err(ApiError::Conflict(format!(
-            "port {} is already assigned to another enabled inbound",
-            req.port
-        )));
+    if req.tag.trim().is_empty() || req.port == 0 {
+        return Err(ApiError::BadRequest("tag and non-zero port are required".to_owned()));
+    }
+    let previous = state
+        .db
+        .get_inbound(id)
+        .await?
+        .ok_or_else(|| ApiError::NotFound("inbound not found".to_owned()))?;
+
+    if req.is_enabled {
+        if state
+            .db
+            .has_port_conflict(&req.listen, req.port, Some(id))
+            .await?
+        {
+            return Err(ApiError::Conflict(format!(
+                "port {} on {} is already assigned to another enabled inbound",
+                req.port,
+                normalize_listen_addr(&req.listen)
+            )));
+        }
+        let binding_changed = !previous.is_enabled
+            || previous.port != req.port
+            || normalize_listen_addr(&previous.listen) != normalize_listen_addr(&req.listen)
+            || protocol_bind_transport(&previous.protocol)
+                != protocol_bind_transport(&req.protocol);
+        if binding_changed {
+            validate_inbound_port_bindable(&req.listen, req.port, &req.protocol)?;
+        }
     }
     ensure_inbound_tls_files(&mut req).await?;
     let updated = state.db.update_inbound(id, &req).await?;
     if !updated {
         return Err(ApiError::NotFound("inbound not found".to_owned()));
     }
-    let _ = auto_sync_zurvan(
+    if let Err(err) = auto_sync_zurvan(
         &state,
         Some(auth.admin.id),
         &format!("Inbound updated: {}", req.tag),
     )
-    .await;
+    .await
+    {
+        let rollback_req = inbound_record_to_upsert(&previous);
+        let _ = state.db.update_inbound(id, &rollback_req).await;
+        return Err(err);
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 
